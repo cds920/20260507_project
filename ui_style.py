@@ -9,12 +9,12 @@ import streamlit as st
 # Color Palette — 화이트 베이스 + 틸/민트 (Flat·산뜻한 톤)
 # ═══════════════════════════════════════════════════════════════════
 P = {
-    "primary": "#0f766e",       # Teal-700 — 제목·강조
-    "primary_hover": "#115e59",
-    "primary_muted": "rgba(15, 118, 110, 0.07)",
-    "accent": "#14b8a6",        # Teal-500 — 링크·포인트
-    "accent_soft": "#5eead4",   # Teal-300 민트
-    "accent_glow": "rgba(20, 184, 166, 0.14)",
+    "primary": "#3454cf",       # Teal-700 — 제목·강조
+    "primary_hover": "#1b389f",
+    "primary_muted": "rgba(52, 84, 207, 0.07)",
+    "accent": "#4964df",        # Teal-500 — 링크·포인트
+    "accent_soft": "#adc4ff",   # Teal-300 민트
+    "accent_glow": "rgba(72, 99, 224, 0.14)",
     "bg": "#ffffff",
     "bg_deep": "#f8fafc",       # 아주 밝은 쿨그레이
     "bg_elevated": "#ffffff",
@@ -27,7 +27,7 @@ P = {
     "shadow_sm": "0 1px 2px rgba(0, 0, 0, 0.04)",
     "shadow": "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)",
     "shadow_lg": "0 10px 15px -3px rgba(0, 0, 0, 0.06), 0 4px 6px -2px rgba(0, 0, 0, 0.04)",
-    "card_hover": "0 6px 10px -2px rgba(15, 118, 110, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04)",
+    "card_hover": "0 6px 10px -2px rgba(52, 84, 207, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04)",
 }
 
 # Spacing Scale (px) - 타이트한 밀도 (불필요한 빈 박스/여백 최소화)
@@ -496,7 +496,7 @@ def apply_advanced_ui() -> None:
         }}
         .report-card-tab:hover {{
             box-shadow: {P["card_hover"]};
-            border-color: rgba(20, 184, 166, 0.22);
+            border-color: rgba(72, 99, 224, 0.22);
         }}
         .report-card-tab + .report-card-tab {{
             margin-top: 0;
@@ -591,11 +591,11 @@ def apply_advanced_ui() -> None:
             background: linear-gradient(135deg, {P["primary"]} 0%, {P["accent"]} 100%) !important;
             border: 1px solid transparent !important;
             color: #ffffff !important;
-            box-shadow: 0 2px 6px rgba(15, 118, 110, 0.18) !important;
+            box-shadow: 0 2px 6px rgba(52, 84, 207, 0.18) !important;
         }}
         .stButton > button[kind="primary"]:hover:not(:disabled) {{
             background: linear-gradient(135deg, {P["primary_hover"]} 0%, #0d9488 100%) !important;
-            box-shadow: 0 4px 10px rgba(15, 118, 110, 0.22) !important;
+            box-shadow: 0 4px 10px rgba(52, 84, 207, 0.22) !important;
             color: #ffffff !important;
         }}
         /* Primary(및 Streamlit 테마 primary): 라벨·자식 노드까지 흰색 (config primaryColor와 무관) */
@@ -641,7 +641,7 @@ def apply_advanced_ui() -> None:
         }}
         .stTextInput input:focus, .stTextArea textarea:focus {{
             border-color: {P["accent"]};
-            box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18);
+            box-shadow: 0 0 0 3px rgba(72, 99, 224, 0.18);
             outline: none;
         }}
 
@@ -652,13 +652,13 @@ def apply_advanced_ui() -> None:
         }}
         [data-testid="stFileUploader"] section {{
             border-radius: 16px !important;
-            border: 2px dashed rgba(15, 118, 110, 0.2) !important;
+            border: 2px dashed rgba(52, 84, 207, 0.2) !important;
             background: {P["primary_muted"]} !important;
             padding: 1rem !important;
             transition: border-color 0.2s ease, background 0.2s ease;
         }}
         [data-testid="stFileUploader"]:hover section {{
-            border-color: rgba(20, 184, 166, 0.45) !important;
+            border-color: rgba(72, 99, 224, 0.45) !important;
             background: {P["accent_glow"]} !important;
         }}
         [data-testid="stAudioInput"] {{
@@ -687,7 +687,7 @@ def apply_advanced_ui() -> None:
 
         /* ─── Glossary Box ─── */
         .glossary-box {{
-            background: linear-gradient(90deg, rgba(20, 184, 166, 0.08) 0%, transparent 100%);
+            background: linear-gradient(90deg, rgba(72, 99, 224, 0.08) 0%, transparent 100%);
             border-left: 4px solid {P["accent"]};
             padding: {S["md"]} {S["lg"]};
             margin: {S["md"]} 0;
@@ -783,7 +783,7 @@ def apply_advanced_ui() -> None:
             margin: 1rem 0 0.45rem 0;
         }}
         div.reflection-example-box {{
-            border-left: 3px solid rgba(20, 184, 166, 0.55);
+            border-left: 3px solid rgba(72, 99, 224, 0.55);
             background: rgba(240, 253, 250, 0.75);
             padding: 0.9rem 1.05rem;
             border-radius: 0 12px 12px 0;
@@ -1045,11 +1045,11 @@ def apply_advanced_ui() -> None:
         .stDataFrame {{
             border-radius: 16px;
             overflow: hidden;
-            border: 1px solid rgba(15, 118, 110, 0.12);
+            border: 1px solid rgba(52, 84, 207, 0.12);
             box-shadow: {P["shadow_sm"]};
         }}
         .stDataFrame thead th {{
-            background: linear-gradient(180deg, {P["primary"]} 0%, #14b8a6 100%) !important;
+            background: linear-gradient(180deg, {P["primary"]} 0%, #4964df 100%) !important;
             color: white !important;
             font-weight: 600 !important;
             padding: 0.65rem 0.85rem !important;
@@ -1181,9 +1181,9 @@ def apply_advanced_ui() -> None:
             font-size: 0.88rem;
             padding: 0.45rem 0.75rem;
             border-radius: 999px;
-            background: rgba(15, 118, 110, 0.08);
+            background: rgba(52, 84, 207, 0.08);
             color: {P["text"]};
-            border: 1px solid rgba(15, 118, 110, 0.12);
+            border: 1px solid rgba(52, 84, 207, 0.12);
         }}
         .portfolio-stat-chips .portfolio-chip strong {{
             color: {P["primary"]};
@@ -1255,7 +1255,7 @@ def apply_advanced_ui() -> None:
             display: inline-block;
             font-size: 0.75rem;
             padding: 0.2rem 0.5rem;
-            background: rgba(15, 118, 110, 0.1);
+            background: rgba(52, 84, 207, 0.1);
             border-radius: 4px;
             color: {P["primary"]};
             margin-left: 0.5rem;
@@ -1272,7 +1272,7 @@ def apply_advanced_ui() -> None:
             padding: 1.35rem 1.5rem;
             background: linear-gradient(135deg, #f0fdfa 0%, #ecfdf5 50%, #f8fafc 100%);
             border-radius: 12px;
-            border: 1px solid rgba(15, 118, 110, 0.15);
+            border: 1px solid rgba(52, 84, 207, 0.15);
             border-left: 5px solid {P["primary"]};
             line-height: 1.75;
             box-shadow: {P["shadow_sm"]};
@@ -1388,15 +1388,15 @@ def apply_advanced_ui() -> None:
             background: linear-gradient(135deg, {P["primary"]} 0%, {P["accent"]} 100%);
             border-color: {P["primary"]};
             color: #ffffff;
-            box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+            box-shadow: 0 2px 6px rgba(52, 84, 207, 0.25);
         }}
         .stepper__item--active .stepper__label {{
             color: {P["primary"]};
             font-weight: 700;
         }}
         .stepper__item--done .stepper__bullet {{
-            background: rgba(15, 118, 110, 0.14);
-            border-color: rgba(15, 118, 110, 0.4);
+            background: rgba(52, 84, 207, 0.14);
+            border-color: rgba(52, 84, 207, 0.4);
             color: {P["primary"]};
         }}
         .stepper__item--done .stepper__label {{
@@ -1410,7 +1410,7 @@ def apply_advanced_ui() -> None:
             font-size: 0.82rem;
         }}
         .ai-support-block {{
-            border: 1px dashed rgba(15, 118, 110, 0.45);
+            border: 1px dashed rgba(52, 84, 207, 0.45);
             border-radius: 12px;
             background: #f0fdfa;
             padding: 0.7rem 0.9rem 0.35rem;
@@ -1447,7 +1447,7 @@ def apply_advanced_ui() -> None:
             color: #ffffff;
             font-weight: 700;
             font-size: 0.95rem;
-            box-shadow: 0 1px 3px rgba(15, 118, 110, 0.25);
+            box-shadow: 0 1px 3px rgba(52, 84, 207, 0.25);
             flex: 0 0 auto;
             font-family: 'DM Sans', sans-serif;
         }}
@@ -1488,7 +1488,7 @@ def apply_advanced_ui() -> None:
         }}
         .step-card__meta--ok {{
             background: rgba(13, 148, 136, 0.14);
-            color: #0f766e;
+            color: #3454cf;
         }}
         .step-card__meta--warn {{
             background: rgba(251, 191, 36, 0.20);
@@ -1534,7 +1534,7 @@ def apply_advanced_ui() -> None:
             color: {P["text_secondary"]};
             line-height: 1.45;
         }}
-        .dash-chip__trend--up {{ color: #0f766e; font-weight: 600; }}
+        .dash-chip__trend--up {{ color: #3454cf; font-weight: 600; }}
         .dash-chip__trend--down {{ color: #b45309; font-weight: 600; }}
 
         /* ─── 실습 이력 카드 그리드 ─── */
@@ -1557,8 +1557,8 @@ def apply_advanced_ui() -> None:
             position: relative;
         }}
         .history-card:hover {{
-            box-shadow: 0 6px 14px -4px rgba(15, 118, 110, 0.16);
-            border-color: rgba(15, 118, 110, 0.28);
+            box-shadow: 0 6px 14px -4px rgba(52, 84, 207, 0.16);
+            border-color: rgba(52, 84, 207, 0.28);
             transform: translateY(-1px);
         }}
         .history-card__top {{
@@ -1574,7 +1574,7 @@ def apply_advanced_ui() -> None:
             font-size: 0.78rem;
             font-weight: 700;
             color: {P["primary"]};
-            background: rgba(15, 118, 110, 0.1);
+            background: rgba(52, 84, 207, 0.1);
             padding: 0.2rem 0.55rem;
             border-radius: 6px;
             font-variant-numeric: tabular-nums;
@@ -1619,7 +1619,7 @@ def apply_advanced_ui() -> None:
         }}
         .history-card__chip--evidence {{
             color: {P["primary"]};
-            background: rgba(15, 118, 110, 0.08);
+            background: rgba(52, 84, 207, 0.08);
         }}
 
         /* ─── 빈 상태 & 액션 스트립 (AI 성장 진단 등에서 활용) ─── */
@@ -1681,7 +1681,7 @@ def apply_advanced_ui() -> None:
             padding: 1rem 1.15rem;
             border-radius: 12px;
             background: linear-gradient(180deg, rgba(240, 253, 250, 0.55) 0%, #ffffff 100%);
-            border: 1px solid rgba(15, 118, 110, 0.16);
+            border: 1px solid rgba(52, 84, 207, 0.16);
             color: #1f2937;
             line-height: 1.7;
             font-size: 0.94rem;
@@ -1933,3 +1933,82 @@ def apply_advanced_ui() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+def presentation_style():
+    st.markdown("""
+    <style>
+    .stApp {background:#f6f8fc!important}
+    .coach {padding:18px 22px;border-radius:18px;overflow-wrap:anywhere;line-height:1.65}
+    .coach div {white-space:pre-wrap}
+    .coach b {display:block;font-size:.84rem;margin-bottom:5px;color:#4358b5}
+    .coach.ask {background:linear-gradient(115deg,#edf3ff,#f4f0ff);font-size:1.24rem;font-weight:700;color:#142849}
+    .coach.reply {background:#f4f7fb;margin-left:7%;color:#223855}
+    .coach.reply b {color:#576b85}
+    .coach.advice {border-left:3px solid #9079e9;background:#faf8ff;color:#39335d}
+    .coach.advice b {color:#6342bb}
+    .next-plan {background:linear-gradient(110deg,#e6efff,#f2edff);padding:22px 26px;
+      color:#313d80;border-radius:19px;line-height:1.85;margin-bottom:12px;overflow-wrap:anywhere}
+    .stApp [data-testid="stMetric"] {background:white!important;border:1px solid #e0e7f1;
+      padding:16px;border-radius:15px}
+    .stApp .student-page-header {background:transparent!important;border:0!important;
+      padding:8px 0!important;box-shadow:none!important}
+    .stApp .student-page-header__title {color:#152b47!important;letter-spacing:-.05em}
+    .stApp button[kind="primary"] {background:#3454cf!important;color:white!important;
+      border:0!important;border-radius:14px!important;min-height:48px}
+    .stApp [data-testid="stForm"] {background:white;border-radius:20px;padding:24px}
+    .stApp [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+      background:#e9efff!important;color:#213d9f!important}
+    .stApp [data-testid="stMainBlockContainer"] {max-width:1320px}
+.stApp:has(.st-key-student_bar) {background:#fafbfe!important}
+.stApp:has(.st-key-student_bar) [data-testid=stMainBlockContainer]{max-width:1230px!important;padding-top:4.2rem!important}
+.st-key-student_bar {padding:12px 16px!important;background:white;border:1px solid #eaf0fa;border-radius:20px;margin-bottom:20px}
+.ncsbrand,.coachid{display:flex;align-items:center;gap:10px;color:#142640;font-size:18px;font-weight:800;letter-spacing:-.05em}
+.ncsbrand i,.coachid i {font:700 24px/38px Arial;text-align:center;color:white;background:#3458ed;border-radius:13px;width:38px}
+.coachid i{background:linear-gradient(140deg,#62cbff,#495cf2 55%,#ac66fb)}
+.coachid{font-size:16px;margin-bottom:10px}
+.st-key-student_bar [role=radiogroup]{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.st-key-student_bar [role=radiogroup] label {padding:9px 11px!important;border-radius:11px;margin:0!important}
+.st-key-student_bar [role=radiogroup] label>div:first-child{display:none}
+.st-key-student_bar [role=radiogroup] label:has(input:checked){background:#edf1ff}
+.st-key-student_bar [role=radiogroup] label:has(input:checked) p{color:#3452d4!important;font-weight:700}
+.st-key-student_bar label:focus-within{outline:2px solid #4964df}
+.st-key-coach_wrap{max-width:830px;margin:auto}
+.stApp:has(.st-key-student_bar) [class*="st-key-study_card_"] {background:white;border-radius:23px!important;border-color:#e6ebf5!important;padding:24px!important}
+.coachpath{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;color:#64748b;font-size:14px;font-weight:600;margin:0 auto 8px}
+.coachpath span{padding:9px 13px;border-radius:11px}
+.coachpath .current{background:#e9efff;color:#2946d4}
+.coachpath .done{color:#047a74}
+.coachpath .done:before{content:'✓ ';font-weight:bold}
+.entrytitle{padding:7px 0 16px;color:#586980}
+.entrytitle small,.stApp .student-page-header__eyebrow{color:#3857d4!important;font-weight:700}
+.entrytitle h2{padding:6px 0!important;letter-spacing:-.05em}
+.stApp .coach.ask{background:transparent;padding:4px 0 12px;font-size:1.52rem;letter-spacing:-.05em;line-height:1.45}
+.coach.ask b:empty{display:none}
+.stApp .coach.reply{margin:0;background:#f5f7fb}
+.stApp .coach.advice{border:none;background:linear-gradient(110deg,#ecf4ff,#f4eeff)}
+.st-key-coach_wrap [data-testid=stTextArea] [data-baseweb=textarea]{background:white;border:1px solid #cfdaec;border-radius:15px;padding:7px}
+.stApp .next-plan{margin:6px 0 18px;padding:22px 26px;border-radius:20px}
+@media(max-width:780px){.coachpath{font-size:12px}.coachpath span{padding:6px}.stApp .coach.ask{font-size:1.2rem}.st-key-student_bar [role=radiogroup] label{padding:6px!important}.st-key-student_bar{margin-bottom:0}.stApp:has(.st-key-student_bar) [class*="st-key-study_card_"]{padding:12px!important}}
+
+.stApp .next-plan:has(i){display:flex;align-items:center;gap:18px}
+.next-plan i{font:700 24px/46px Arial;text-align:center;color:white;background:linear-gradient(135deg,#68bcff,#515aff 55%,#b76cfd);border-radius:16px;min-width:46px}
+.st-key-study_card_logs details{border:none!important;border-radius:0!important;border-top:1px solid #edf1f6!important}
+.st-key-study_card_logs summary{padding:18px 4px!important;background:white!important}
+.st-key-study_card_logs summary p{font-weight:600!important;color:#253653!important}
+.st-key-coach_wrap details summary {border-radius:12px!important;color:#475576}
+.st-key-coach_wrap textarea{background:white!important;font-size:16px!important}
+.st-key-coach_wrap .coach{margin-bottom:10px}
+.st-key-coach_wrap .coach.ask{margin:10px 0}
+.stApp:has(.st-key-student_bar) h3{font-size:1.32rem!important}
+.stApp:has(.st-key-student_bar) [data-testid="stPlotlyChart"]{border:none!important;box-shadow:none!important}
+    .st-key-coach_wrap [data-testid=stFileUploaderDropzone] {background:linear-gradient(110deg,#f4f8ff,#f8f6ff)!important;border:1.5px dashed #adbff5!important;border-radius:18px!important;padding:22px!important;color:#405cb7}
+    .st-key-coach_wrap [data-testid=stFileUploaderDropzoneInstructions] span,.st-key-coach_wrap [data-testid=stFileUploaderDropzoneInstructions] small {display:none!important}
+    .st-key-coach_wrap [data-testid=stFileUploaderDropzoneInstructions]::after {content:"사진을 여기에 끌어 놓으세요";font-weight:600;color:#36477c;font-size:15px}
+    .st-key-coach_wrap [data-testid=stFileUploaderDropzone] button {font-size:0!important;background:white!important;border:1px solid #ccd7fc!important;border-radius:12px!important}
+    .st-key-coach_wrap [data-testid=stFileUploaderDropzone] button::after {content:"사진 선택";font-size:14px;color:#405bcc;font-weight:700}
+    .st-key-coach_wrap [data-baseweb=textarea] {border:1px solid #dce3f2!important;border-radius:16px!important;background:#fafbff!important;overflow:hidden}
+    .st-key-coach_wrap [data-baseweb=textarea]:focus-within {border-color:#7887f7!important;box-shadow:0 0 0 3px #ebeefe}
+    .st-key-coach_wrap textarea {padding:16px!important;line-height:1.7!important;background:transparent!important}
+    @media(max-width:600px){.st-key-coach_wrap [data-testid=stFileUploaderDropzoneInstructions]::after{content:"JPG · PNG"}}
+    @media print {.stApp {background:white!important}}
+    </style>""",unsafe_allow_html=True)

@@ -872,9 +872,7 @@ def ensure_default_users() -> None:
     if _defaults_ensured:
         return
     init_db()
-    _migrate_legacy_uids()
-    keep_uids: tuple[str, ...] = STUDENT_UIDS + (TEACHER_UID,)
-
+    # 계정 이전과 삭제는 앱 시작 시 자동 실행하지 않는다.
     if not _find_student_row(TEACHER_UID):
         _append_student_row(_default_student_row(TEACHER_UID, DEFAULT_PASSWORD, "teacher"))
     else:
@@ -891,18 +889,6 @@ def ensure_default_users() -> None:
         if not _find_student_row(uid):
             _append_student_row(_default_student_row(uid, DEFAULT_PASSWORD, "student"))
 
-    rows = _students_values()
-    if len(rows) < 2:
-        _defaults_ensured = True
-        return
-    hi = _student_header_index()
-    for r_i, row in list(enumerate(rows[1:], start=2))[::-1]:
-        if not row:
-            continue
-        u = str(row[0]).strip().lower()
-        if u and u not in keep_uids:
-            _delete_logs_for_uid(u)
-            _delete_student_row(r_i)
     _defaults_ensured = True
 
 

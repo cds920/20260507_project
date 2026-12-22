@@ -562,6 +562,7 @@ def _make_seuteuk(uid: str, logs: list[dict]) -> str:
 
 def _collect_class_overview(students: list[dict]) -> dict:
     """학급 전체 통계와 학생별 요약 데이터를 한 번에 집계."""
+    logs_by_uid = {}
     all_logs_flat: list[dict] = []
     total_logs = 0
     prog_sum = 0
@@ -572,7 +573,7 @@ def _collect_class_overview(students: list[dict]) -> dict:
 
     for s in students:
         uid = s["uid"]
-        logs = list_logs(uid)
+        logs = logs_by_uid[uid] = list_logs(uid)
         total_logs += len(logs)
         all_logs_flat.extend(logs)
         prog = seed_progress_if_missing(uid, DEFAULT_NCS_PROGRESS)
@@ -602,7 +603,7 @@ def _collect_class_overview(students: list[dict]) -> dict:
     all_units = sorted(all_units_set)
     for s in students:
         uid = s["uid"]
-        logs = list_logs(uid)
+        logs = logs_by_uid[uid]
         counter = {u: 0 for u in all_units}
         for r in logs:
             u = _resolve_ncs_unit(r.get("ncs_unit", ""))
@@ -615,6 +616,7 @@ def _collect_class_overview(students: list[dict]) -> dict:
     df = pd.DataFrame(rows)
 
     return {
+        "logs_by_uid": logs_by_uid,
         "all_logs_flat": all_logs_flat,
         "total_logs": total_logs,
         "avg_prog": avg_prog,
@@ -711,15 +713,29 @@ def _render_tab_overview(students: list[dict], overview: dict) -> None:
     linked_ncs_count: int = int(overview.get("linked_ncs_count") or 0)
 
     with st.container(border=True):
-        st.subheader("핵심 지표", divider="gray")
-        st.caption("학급 단위 지표가 조회되었습니다. 세부 내용은 [실습 일지 정밀 점검] 메뉴에서 확인해 주십시오.")
-        today_submitters = _count_submissions_today(students)
-        m1, m2, m3 = st.columns(3)
+        day = st.date_input("실습 기준일", value=seoul_today(), key="overview_day") or seoul_today()
+        submitted = {s["uid"] for s in students if any(
+            str(r.get("date") or "")[:10] == day.isoformat() for r in overview["logs_by_uid"][s["uid"]])}
+        today_submitters = len(submitted)
+        m1, m2, m3, m4 = st.columns(4)
+        m4.metric("해당일 기록 없음", f"{len(students)-today_submitters}명")
+        status = st.segmented_control("학생별 기록 확인", ["전체", "기록 있음", "기록 없음"],
+                                      default="전체", key="day_filter") or "전체"
+        rows = []
+        for student in students:
+            uid = student["uid"]
+            state = "기록 있음" if uid in submitted else "기록 없음"
+            if status in ("전체", state):
+                rows.append({"학생":student_label(uid), "실습일 기준":state})
+        if rows:
+            st.dataframe(rows, hide_index=True, width="stretch", height=210)
+        else:
+            st.caption("선택한 조건에 해당하는 학생이 없습니다.")
         with m1:
             st.metric(
-                "오늘 일지 제출 인원",
+                "해당일 기록 학생",
                 f"{today_submitters} / {len(students)}명",
-                help="금일 1건 이상 일지를 저장한 도제생 수",
+                help="선택한 실습일에 기록이 있는 학생 수",
             )
         with m2:
             st.metric(
@@ -729,7 +745,7 @@ def _render_tab_overview(students: list[dict], overview: dict) -> None:
             )
         with m3:
             st.metric(
-                "기록이 연결된 NCS 능력단위 수",
+                "연계 능력단위",
                 f"{linked_ncs_count}개",
                 help="전체 학생 일지에 ncs_unit이 기록된 고유 능력단위 수",
             )
@@ -1953,7 +1969,7 @@ def _section_reflection_keywords(overview: dict) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════
-# 메뉴 3. 학생별 포트폴리오 조회
+# 메뉴 3. 학생별 일지와 NCS 기록
 # ═══════════════════════════════════════════════════════════════════
 def _render_job_area_experience_radar(logs: list[dict]) -> None:
     """직무 영역별 실무 경험 분포 — 키워드 상대 비율(공식 성취도 점수 아님)."""
@@ -2034,7 +2050,7 @@ def _render_job_area_experience_radar(logs: list[dict]) -> None:
 
 
 def _render_portfolio_review_view(students: list[dict]) -> None:
-    """좌측 사이드바 「학생별 포트폴리오 조회」 본문.
+    """좌측 사이드바 「학생별 일지와 NCS 기록」 본문.
 
     저장된 실습일지와 NCS 연계 기록을 조회한다.
     progress_json 진도율·달성률은 표시에 사용하지 않는다.
@@ -2763,12 +2779,10 @@ def show_teacher() -> None:
         [u for u in list_users() if u["uid"] != TEACHER_UID],
         key=lambda u: _student_sort_key(u["uid"]),
     )
-    overview = _collect_class_overview(students)
-
     NAV_OPTIONS = [
-        "요약·현황 (탭)",
+        "학급 대시보드",
         "실습 일지 정밀 점검",
-        "학생별 포트폴리오 조회",
+        "학생별 일지와 NCS 기록",
         "학생별 직무 포트폴리오",
         "생활기록부(세특) 작성",
         "지도교사 종합의견 관리",
@@ -2781,11 +2795,11 @@ def show_teacher() -> None:
             f"""
 <div style="padding:0.35rem 0 0.1rem 0;">
   <div style="font-size:0.72rem;color:{P['text_secondary']};letter-spacing:0.08em;
-    text-transform:uppercase;font-weight:600;">Teacher Console</div>
+    text-transform:uppercase;font-weight:600;">교사</div>
   <div style="font-size:1.15rem;font-weight:700;color:{P['text']};
     margin-top:0.15rem;line-height:1.25;">통합 관리 시스템</div>
   <div style="font-size:0.82rem;color:{P['text_secondary']};margin-top:0.1rem;">
-    학급 {STUDENT_COUNT}명 · 도제생 실습 기록 모니터</div>
+    등록 학생 {len(students)}명</div>
 </div>
 """,
             unsafe_allow_html=True,
@@ -2818,6 +2832,8 @@ def show_teacher() -> None:
     )
 
     # ─── 메인 본문 라우팅 ───
+    if nav in NAV_OPTIONS[:2]:
+        overview = _collect_class_overview(students)
     if nav == NAV_OPTIONS[0]:
         tab1, tab2, tab3 = st.tabs(
             [

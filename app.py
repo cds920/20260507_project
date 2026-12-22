@@ -1,6 +1,6 @@
 import streamlit as st
 
-from ui_style import apply_advanced_ui, inject_primary_button_text_overrides, render_app_footer
+from ui_style import presentation_style, apply_advanced_ui, inject_primary_button_text_overrides, render_app_footer
 from student_view import show_student
 from teacher_view import show_teacher
 from constants import DEFAULT_NCS_PROGRESS
@@ -42,81 +42,43 @@ def init_data():
                 "구글 스프레드시트가 잠시 응답하지 않습니다. "
                 "설정 파일이나 권한이 잘못된 것이 아닙니다. "
                 "10초 정도 기다렸다가 새로고침해 주세요.\n\n"
-                f"상세: {e}"
             )
         else:
             st.error(
                 "구글 스프레드시트에 연결하지 못했습니다. `.streamlit/secrets.toml`에 "
                 "`GOOGLE_CREDENTIALS`(서비스 계정 JSON)를 설정하고, 해당 서비스 계정 이메일에 "
                 "스프레드시트 편집 권한을 공유했는지 확인해 주세요.\n\n"
-                f"상세: {e}"
             )
         st.stop()
 
 # --- [페이지] 로그인 ---
 def show_login():
-    st.markdown(
-        """
+    with st.container(key="entry"):
+        st.html("""
         <style>
-        [data-testid="stMainBlockContainer"] {
-            padding-top: 3.5rem !important;
-        }
+        .stApp:has(.st-key-entry) {background:radial-gradient(ellipse at 50% 12%,#eef1ff,transparent 62%),#f7f9fd!important}
+        [data-testid="stMainBlockContainer"]:has(.st-key-entry){padding:clamp(3rem,10vh,7rem) 16px 36px!important}
+        .st-key-entry {width:100%!important;max-width:452px!important;margin:0 auto!important;background:white;border:1px solid #e6eafa;border-radius:26px;box-shadow:0 18px 65px #2948890e;padding:clamp(21px,5vw,40px)!important}
+        .st-key-entry [data-testid="stForm"] {padding:0!important;background:transparent!important;border:none!important;box-shadow:none!important}
+        .entry-head {text-align:center;color:#172950;margin-bottom:12px}
+        .entry-logo {display:grid;place-items:center;background:linear-gradient(130deg,#2464ed,#8056e7);width:54px;height:54px;border-radius:17px;margin:0 auto 19px;box-shadow:0 8px 18px #515bec29}
+        .entry-title {font-size:clamp(19px,5.7vw,27px);font-weight:800;letter-spacing:-.045em;line-height:1.4;word-break:keep-all}
+        .entry-school {font-size:13px;color:#657390;margin-top:7px;word-break:keep-all}
+        .st-key-entry [data-baseweb="input"] {background:#f7f9fe!important;border:1px solid #dfe5f3!important;border-radius:13px!important;min-height:48px}
+        .st-key-entry [data-baseweb="input"]:focus-within {border-color:#657bf3!important;box-shadow:0 0 0 3px #edf0ff}
+        .st-key-entry input {background:transparent!important;font-size:16px!important}
+        .st-key-entry [data-testid="stFormSubmitButton"] button {background:linear-gradient(105deg,#315cdd,#7055df)!important;color:white!important;border:0!important;border-radius:13px!important;min-height:49px;margin-top:9px}
         </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    _, col_center, _ = st.columns([1, 1.2, 1])
-    with col_center:
-        st.markdown(
-            """
-            <div style="text-align: center; margin: 0 0 1.1rem 0;">
-                <h2 style="
-                    font-family: 'Noto Sans KR', sans-serif;
-                    font-size: 1.75rem;
-                    font-weight: 700;
-                    letter-spacing: -0.03em;
-                    color: #1e3a5f;
-                    margin: 0 0 0.55rem 0;
-                    line-height: 1.35;
-                ">🚄 NCS 직무 포트폴리오 시스템</h2>
-                <p style="
-                    color: #64748b;
-                    font-size: 0.95rem;
-                    margin: 0;
-                    line-height: 1.55;
-                ">용산철도고등학교 · 산학일체형 도제학교</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            """
-            <p style="
-                text-align: center;
-                color: #94a3b8;
-                font-size: 0.82rem;
-                margin: 0 0 2rem 0;
-                line-height: 1.75;
-                letter-spacing: 0.01em;
-            ">
-                AI 실습 일지 분석 &nbsp;·&nbsp;
-                직무 역량 추적 &nbsp;·&nbsp;
-                생기부 초안 자동 생성
-            </p>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        with st.container(border=True):
-            st.markdown(
-                "<p style='font-size:1.05rem;font-weight:600;color:#334155;"
-                "margin:0 0 1rem 0;letter-spacing:-0.02em;'>로그인</p>",
-                unsafe_allow_html=True,
-            )
+        <div class="entry-head">
+          <div class="entry-logo"><span style="color:white;font-size:30px;font-weight:700;line-height:1">⌁</span></div>
+          <div class="entry-title">NCS 직무 포트폴리오</div>
+          <div class="entry-school">용산철도고등학교 · 산학일체형 도제학교</div>
+        </div>
+        """)
+        with st.form("login"):
             uid_raw = st.text_input(
                 "아이디",
-                placeholder="yongsan1",
+                placeholder="학교에서 받은 아이디",
                 key="login_uid",
             )
             upw = st.text_input(
@@ -125,13 +87,16 @@ def show_login():
                 placeholder="비밀번호를 입력하세요",
                 key="login_password",
             )
-            if st.button(
-                "통합인증 로그인",
+            if st.form_submit_button(
+                "로그인",
                 key="login_submit",
                 type="primary",
                 width="stretch",
                 icon=":material/login:",
             ):
+                if not uid_raw.strip() or not upw.strip():
+                    st.warning("아이디와 비밀번호를 입력해 주세요.")
+                    return
                 uid_norm = (uid_raw or "").strip().lower()
                 try:
                     with st.spinner("로그인 정보를 확인하고 있습니다..."):
@@ -163,6 +128,7 @@ st.set_page_config(
 
 # UI 스타일 적용 및 데이터 초기화
 apply_advanced_ui()
+presentation_style()
 init_data()
 
 # [중요] 로그인 상태 체크 (이곳이 안전장치의 핵심 위치입니다!)
@@ -180,10 +146,10 @@ else:
     show_student(uid)
 
 # 사이드바 하단 로그아웃
-with st.sidebar:
-    st.divider()
-    if st.button("로그아웃", use_container_width=True):
-        st.session_state.user = None
+if uid == TEACHER_UID:
+    st.sidebar.divider()
+    if st.sidebar.button("로그아웃", use_container_width=True):
+        st.session_state.clear()
         st.rerun()
 
 render_app_footer()

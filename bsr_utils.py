@@ -670,7 +670,7 @@ def heuristic_practice_analysis(
         "evidence": evidence,
         "reflection_focus": focus,
         "raw_input": raw,
-        "image_analysis": [str(x) for x in (equipment or [])],
+        "image_analysis": _detected_object_names(detected_tools),
     }
 
 
@@ -1411,6 +1411,7 @@ def evaluate_so_what_answer(
         return base
 
     prompt = f"""공업고 전기·전자과 실습 성찰(So What) 답변을 평가한다.
+실습 사진에서 확인된 대상은 {ana.get('image_analysis') or []}이다. 질문에 나온 사진 속 장비가 있으면 피드백과 추가 질문도 그 장비에서 확인한 내용에 집중해라. 학생이 다른 작업을 구체적으로 설명하면 답변을 우선해라.
 '좋은 답인가?'처럼 자유롭게 채점하지 마라. 아래 기준만 명시적으로 적용하라.
 
 기준(모두 해당해야 충분):
@@ -1451,7 +1452,13 @@ JSON만 출력:
         if not llm.get("reason"):
             llm["reason"] = reason
     llm["source"] = "rule+gemini"
-    return _ground_turn_eval_fields(llm, allowed, fallback)
+    result = _ground_turn_eval_fields(llm, allowed, fallback)
+    target = _measurement_photo_focus(ana)
+    if target and target in (question or "") and not ok and len((answer or "").strip()) < 20 and not any(x in (answer or "") for x in ana.get("equipment", []) if x):
+        result["feedback"] = f"{target}에서 무엇을 확인했는지와 그 결과를 판단한 기준을 조금 더 적어 주세요."
+        result["followup_question"] = f"{target}에서 확인한 값을 무엇과 비교했나요?"
+        result["source"] = "rule+gemini+photo_focus"
+    return result
 
 
 def evaluate_now_what_answer(
@@ -1482,6 +1489,7 @@ def evaluate_now_what_answer(
         return base
 
     prompt = f"""공업고 전기·전자과 실습 성찰(Now What) 답변을 평가한다.
+실습 사진에서 확인된 대상은 {ana.get('image_analysis') or []}이다. 질문에 나온 사진 속 장비가 있으면 피드백과 추가 질문도 그 장비에서 확인한 내용에 집중해라. 학생이 다른 작업을 구체적으로 설명하면 답변을 우선해라.
 '좋은 답인가?'처럼 자유롭게 채점하지 마라. 아래 기준만 명시적으로 적용하라.
 
 기준(모두 해당해야 충분):
@@ -2410,7 +2418,9 @@ problem_occurred가 true이면 task_type은 반드시 troubleshooting이다. 측
                 generation_config={"temperature": 0.1, "max_output_tokens": 1024},
             )
             parsed = _parse_analysis_json(raw2 or "")
-        return merge_practice_analysis(heur, parsed)
+        merged = merge_practice_analysis(heur, parsed)
+        merged["image_analysis"] = heur["image_analysis"]
+        return merged
     except Exception:
         return heur
 
@@ -2902,6 +2912,16 @@ def _now_what_question_ok(q: str, analysis: dict[str, Any], answer1: str) -> boo
     return True
 
 
+def _measurement_photo_focus(analysis):
+    items = analysis.get("image_analysis") or []
+    memo = str(analysis.get("raw_input") or "")
+    if analysis.get("task_type") == "measurement" and len(items) == 1:
+        name = str(items[0])
+        if name in memo and name in ("전원공급기", "전원공급장치", "오실로스코프", "멀티미터", "함수발생기"):
+            return name
+    return ""
+
+
 def generate_so_what_question(analysis: dict[str, Any], *, api_key: str | None = None) -> str:
     """Turn 1: So What? — 판단·기준·방법을 하나만 묻는다."""
     fb = fallback_so_what_question(analysis)
@@ -2939,6 +2959,7 @@ So What? 질문은 이론 시험이 아니라, 학생이 실제로 한 행동·�
 우선 표현: 무엇을 확인했나요, 어떤 부분을 주의해서 작업했나요, 어떤 기준으로 상태를 확인했나요, 왜 그 부분을 중요하게 봤나요.
 금지 표현: 어떻게 판단할 수 있나요, 일반적으로 어떤 방법이 있나요, 무엇이 중요하다고 생각하나요, 무엇을 배웠나요, 어떻게 느꼈나요.
 task_type이 troubleshooting이면 측정값(어떤 값)을 묻지 마라. 점검 순서·먼저 확인한 부분·그 이유를 물어라. 오실로스코프를 썼어도 핵심은 원인 진단이다.
+image_analysis가 있으면 사진에서 가장 뚜렷한 첫 장비 하나만 질문에 명시하고 그 장비와 관련된 확인 기준을 물어라. 메모와 충돌하면 메모를 우선하고 사진만으로 작업이나 수치를 단정하지 마라.
 이번 작업 유형 힌트: {focus_hint}
 질문 초점(이 중에서 하나만): {', '.join(focus.get('foci') or [])}
 JSON에 없는 장비·고장·작업을 가정하지 마라. problem_occurred가 false이면 고장·오류 원인을 묻지 마라.
@@ -2960,6 +2981,9 @@ JSON에 없는 장비·고장·작업을 가정하지 마라. problem_occurred�
         if "?" in line or "？" in line:
             q_idx = max(line.rfind("?"), line.rfind("？"))
             line = line[: q_idx + 1].strip()
+        target = _measurement_photo_focus(analysis)
+        if target and (target not in line or any(x != target and x in line for x in analysis.get("equipment", []) if x)):
+            return f"사진에 나온 {target}에서 어떤 값을 확인했고, 그 값이 적절하다고 판단한 기준은 무엇인가요?"
         if _so_what_question_ok(line, analysis):
             return line
     except Exception:

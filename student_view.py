@@ -127,7 +127,7 @@ def _upload_files_meta_tuple(files: list) -> tuple[tuple[str, int], ...]:
         sz = getattr(f, "size", None)
         if not isinstance(sz, int) or sz < 0:
             sz = _evidence_file_size(f)
-        out.append((name, int(sz)))
+        out.append((name + ":" + str(getattr(f, "file_id", "")), int(sz)))
     return tuple(out)
 
 
@@ -715,6 +715,7 @@ def analyze_image(
                 "사진들 간 절차의 흐름(준비 → 측정 → 결과 등)이 보이면 안전 조언에 반영하라."
             )
             prompt = SYSTEM_PROMPT + multi_note
+        prompt += "\n사진 중앙의 주된 장비를 첫 객체로 나열하고 주변에 일부만 보이는 장비나 추측한 장비는 제외하라."
 
         genai.configure(api_key=api_key)
         response_text, _used_model = _gemini_vision_generate(genai, pil_images, prompt)
@@ -2409,59 +2410,6 @@ def _reset_scaffolding_chat(uid: str) -> None:
         st.session_state.pop(f"{suffix}_{uid}", None)
 
 
-def _scaffold_dialogue_card_html(kind: str, label: str, body: str) -> str:
-    """성찰 대화 Q/A 카드. 본문은 자르지 않고 줄바꿈하여 전부 표시한다."""
-    styles = {
-        "memo": ("#ffffff", "#94a3b8", "#334155", "500"),
-        "question": ("#f0fdfa", "#0f766e", "#0f766e", "600"),
-        "answer": ("#f8fafc", "#475569", "#1e293b", "500"),
-        "feedback": ("#fffbeb", "#b45309", "#78350f", "500"),
-        "hint": ("#f1f5f9", "#64748b", "#334155", "500"),
-    }
-    bg, border, label_c, weight = styles.get(kind, styles["memo"])
-    body_html = html.escape(body or "").replace("\n", "<br/>")
-    if not body_html.strip():
-        return ""
-    return (
-        f"<div class=\"wswnw-card wswnw-card--{html.escape(kind)}\" style=\""
-        f"background:{bg};border:1px solid {border};border-left:4px solid {border};"
-        "border-radius:10px;padding:0.85rem 1rem;margin:0.65rem 0;"
-        "overflow:visible;max-height:none;text-overflow:clip;\">"
-        f"<div style=\"font-size:0.82rem;font-weight:700;color:{label_c};"
-        "letter-spacing:-0.01em;margin:0 0 0.4rem 0;\">"
-        f"{html.escape(label)}</div>"
-        f"<div style=\"font-size:0.98rem;line-height:1.7;font-weight:{weight};"
-        "color:#0f172a;white-space:pre-wrap;overflow-wrap:anywhere;"
-        "word-break:break-word;overflow:visible;text-overflow:clip;\">"
-        f"{body_html}</div></div>"
-    )
-
-
-def _append_turn_support_cards(
-    parts: list[str],
-    *,
-    feedback: str,
-    example_hint: str,
-    followup: str,
-    example_label: str,
-) -> None:
-    cards: list[str] = []
-    if feedback:
-        cards.append(_scaffold_dialogue_card_html("feedback", "AI 피드백", feedback))
-    if example_hint:
-        cards.append(_scaffold_dialogue_card_html("hint", example_label, example_hint))
-    if followup:
-        cards.append(_scaffold_dialogue_card_html("question", "추가 질문", followup))
-    if not cards:
-        return
-    parts.append(
-        "<div class='ai-support-block'>"
-        "<p class='ai-support-block__title'>AI 지원</p>"
-        + "".join(cards)
-        + "</div>"
-    )
-
-
 def _apply_turn_answer(
     meta: dict,
     *,
@@ -2479,67 +2427,57 @@ def _apply_turn_answer(
     )
 
 
-def _render_scaffold_dialogue(
-    meta: dict,
-    *,
-    show_memo: bool = True,
-    show_now_what: bool = True,
-) -> None:
-    """이모지 없이 Q1/A1/Q2/A2 라벨로 성찰 대화를 표시한다."""
-    memo = str(meta.get("memo") or "").strip()
-    q1 = str(meta.get("q1") or "").strip()
-    a1_initial = str(meta.get("turn1_answer_initial") or meta.get("a1") or "").strip()
-    a1_retry = str(meta.get("turn1_retry_answer") or "").strip()
-    q2 = str(meta.get("q2") or "").strip() if show_now_what else ""
-    a2_initial = str(meta.get("turn2_answer_initial") or meta.get("a2") or "").strip() if show_now_what else ""
-    a2_retry = str(meta.get("turn2_retry_answer") or "").strip() if show_now_what else ""
-    feedback = str(meta.get("feedback") or "").strip()
-    parts: list[str] = []
-    if show_memo and memo:
-        parts.append(_scaffold_dialogue_card_html("memo", "오늘 수행한 실습내용", memo))
-    if q1:
-        parts.append(
-            _scaffold_dialogue_card_html("question", "Q1. AI 성찰 질문 · So What?", q1)
-        )
-    if a1_initial:
-        parts.append(_scaffold_dialogue_card_html("answer", "A1. 나의 답변", a1_initial))
-    if a1_retry:
-        parts.append(_scaffold_dialogue_card_html("answer", "A1. 보완 답변", a1_retry))
-    t1_ok = bool((meta.get("turn1_sufficiency") or {}).get("is_sufficient"))
-    if not q2 and not t1_ok:
-        _append_turn_support_cards(
-            parts,
-            feedback=str(meta.get("turn1_feedback") or ""),
-            example_hint=str(meta.get("turn1_example_hint") or ""),
-            followup=str(meta.get("turn1_followup_question") or ""),
-            example_label="생각해 볼 예시",
-        )
-    if q2:
-        parts.append(
-            _scaffold_dialogue_card_html("question", "Q2. AI 성찰 질문 · Now What?", q2)
-        )
-    if a2_initial:
-        parts.append(_scaffold_dialogue_card_html("answer", "A2. 나의 답변", a2_initial))
-    if a2_retry:
-        parts.append(_scaffold_dialogue_card_html("answer", "A2. 보완 답변", a2_retry))
-    t2_ok = bool((meta.get("turn2_sufficiency") or {}).get("is_sufficient"))
-    if q2 and not t2_ok:
-        _append_turn_support_cards(
-            parts,
-            feedback=str(meta.get("turn2_feedback") or ""),
-            example_hint=str(meta.get("turn2_example_hint") or ""),
-            followup=str(meta.get("turn2_followup_question") or ""),
-            example_label="생각해 볼 예시",
-        )
-    if feedback and can_open_final_reflection(meta):
-        parts.append(_scaffold_dialogue_card_html("feedback", "AI 성찰 피드백", feedback))
-    if parts:
-        st.markdown(
-            "<div class='wswnw-dialogue' style='overflow:visible;'>"
-            + "".join(parts)
-            + "</div>",
-            unsafe_allow_html=True,
-        )
+def _render_scaffold_dialogue(meta: dict, *, show_now_what: bool = True) -> None:
+    """현재 질문만 강조하고 지난 대화와 선택형 힌트는 접어 둔다."""
+    turn = 2 if show_now_what and meta.get("q2") else 1
+    prefix = f"turn{turn}_"
+    def value(key):
+        return str(meta.get(key) or "").strip()
+
+    question = value(f"q{turn}")
+    first = value(prefix + "answer_initial") or value(f"a{turn}")
+    retry = value(prefix + "retry_answer")
+    complete = bool((meta.get(prefix + "sufficiency") or {}).get("is_sufficient"))
+    followup = "" if complete else value(prefix + "followup_question")
+    feedback = "" if complete else value(prefix + "feedback")
+    hint = value(prefix + "example_hint")
+    history = []
+    if turn == 2:
+        history.extend([("앞선 질문", value("q1")), ("나의 판단", value("turn1_retry_answer") or value("a1") or value("turn1_answer_initial"))])
+    if followup and followup != question:
+        history.append(("처음 받은 질문", question))
+    if retry and first and retry != first:
+        history.append(("첫 답변", first))
+    st.html('<div class="coachid"><i>✦</i> AI 성찰 코치</div>')
+    if history:
+        with st.expander("이전 대화 보기"):
+            for title, text in history:
+                if text:
+                    st.caption(title)
+                    st.text(text)
+
+    def card(kind, label, body):
+        if body:
+            st.markdown(
+                f'<div class="coach {kind}"><b>{label}</b><div>{html.escape(body)}</div></div>',
+                unsafe_allow_html=True,
+            )
+
+    if not followup:
+        card("ask", "", question)
+    card("reply", "나의 보완 답변" if retry else "나의 답변", retry or first)
+    card("advice", "AI 피드백", feedback)
+    if followup:
+        card("ask", "추가 질문", followup)
+    if not complete and not meta.get(prefix + "ready"):
+        with st.expander("힌트 보기"):
+            if hint:
+                st.caption("생각해 볼 예시")
+                st.text(hint)
+            else:
+                _render_thinking_guide("now" if turn == 2 else "so")
+    if value("feedback") and can_open_final_reflection(meta):
+        card("advice", "AI 성찰 피드백", value("feedback"))
 
 
 def _ncs_units_for_student_select() -> list[str]:
@@ -2594,7 +2532,7 @@ def _reset_practice_chat(uid: str) -> None:
         st.session_state.pop(key, None)
 
 
-def _render_practice_log_chat_writer(uid: str) -> None:
+def _render_practice_log_chat_writer(uid: str, *, preview: bool = False) -> None:
     """[실습 일지 작성] What(입력) → So What(질문1) → Now What(질문2) → 성찰 초안 저장."""
     use_real_ai = True
     step_key = f"scaffold_step_{uid}"
@@ -2627,18 +2565,15 @@ def _render_practice_log_chat_writer(uid: str) -> None:
     meta_preview = st.session_state.get(meta_key) if isinstance(st.session_state.get(meta_key), dict) else {}
     flow_active, flow_done = _journal_flow_state(step, analysis_ready)
 
-    _render_page_header(
-        eyebrow="실습 일지 작성",
-        title="실습 일지 작성",
-        desc=f'<p style="margin:0;">{_journal_flow_hint(flow_active, meta_preview)}</p>',
-    )
-    _render_stepper(flow_active, flow_done, list(JOURNAL_FLOW_LABELS))
+    _coach_path(flow_active)
+    if step == 0 and not analysis_ready:
+        _entry_heading()
 
     # ─────────────────────────────────────────────────────────
     # 입력 영역 — Step 0에서는 펼치고, 대화가 시작되면 접어 둔다.
     # (file_uploader/date_input 위젯이 계속 마운트되어 값이 유지됨)
     # ─────────────────────────────────────────────────────────
-    with st.container(border=True):
+    with st.container(border=True, key="study_card_practice_entry"):
         with st.expander(
             "오늘 수행한 실습내용"
             if (step == 0 and not analysis_ready)
@@ -2652,35 +2587,7 @@ def _render_practice_log_chat_writer(uid: str) -> None:
                 max_value=seoul_today() + datetime.timedelta(days=30),
                 help="포트폴리오에 표시되는 실제 실습일입니다. 저장일이 아닙니다.",
             )
-            imgs_raw = st.file_uploader(
-                "실습 사진 (선택)",
-                type=["jpg", "png", "jpeg"],
-                accept_multiple_files=True,
-                key=f"evidence_img_{uid}",
-                help="실습 과정이나 결과가 보이는 사진을 등록할 수 있습니다. 생략해도 됩니다.",
-            )
-            st.markdown(
-                "실습 과정이나 결과가 보이는 사진을 등록할 수 있습니다.  \n"
-                "현장 여건상 사진을 등록하기 어려운 경우 생략할 수 있습니다."
-            )
-            imgs = _normalize_img_input(imgs_raw)
-            memo = st.text_area(
-                "오늘 수행한 실습내용",
-                height=160,
-                placeholder=(
-                    "예: 회로 조립 후 7세그먼트가 정상적으로 동작하지 않아 "
-                    "배선을 확인하고 오실로스코프로 신호를 측정했다."
-                ),
-                help="수행한 작업, 발생한 문제, 확인하거나 해결한 내용을 자유롭게 작성하세요.",
-                key=f"draft_memo_{uid}",
-            )
-            st.caption("수행한 작업, 발생한 문제, 확인하거나 해결한 내용을 자유롭게 작성하세요.")
-            if imgs:
-                if len(imgs) == 1:
-                    st.image(imgs[0], width="stretch")
-                else:
-                    st.caption(f"업로드된 사진 {len(imgs)}장 — 모두 함께 분석됩니다.")
-
+            imgs, memo = _practice_fields(uid)
             if step == 0:
                 if st.button(
                     "실습 기록 완료 · AI 분석하기",
@@ -2689,6 +2596,10 @@ def _render_practice_log_chat_writer(uid: str) -> None:
                     width="stretch",
                     icon=":material/analytics:",
                 ):
+                    if not memo.strip():
+                        if not imgs:
+                            st.warning("사진을 올리거나 오늘 직접 한 일을 적어 주세요.")
+                        return
                     has_photo = bool(imgs)
                     try:
                         with st.spinner("실습내용을 확인하는 중..."):
@@ -2714,6 +2625,8 @@ def _render_practice_log_chat_writer(uid: str) -> None:
                                 detected_list, image_hint, _ = _maybe_run_analyze_image(
                                     uid, imgs, use_real_ai=use_real_ai, content=memo,
                                 )
+                            if st.session_state.get("analyze_force_sim_mode"):
+                                detected_list, image_hint = [], None
                             photo_rel = assess_photo_text_relevance(
                                 memo or "",
                                 detected_list,
@@ -2751,6 +2664,7 @@ def _render_practice_log_chat_writer(uid: str) -> None:
                             "element": matched_element,
                             "analysis": analysis,
                             "photo_count": len(imgs),
+                            "upload_ids": [f.file_id for f in imgs],
                             "analysis_mode": route,
                             "photo_relevance": photo_rel,
                             "input_validation": {
@@ -2782,7 +2696,8 @@ def _render_practice_log_chat_writer(uid: str) -> None:
         stored_memo = str(meta0.get("memo") or "").strip()
         current_memo = (memo or "").strip()
         stored_photos = int(meta0.get("photo_count") or 0)
-        if analysis_ready and (current_memo != stored_memo or len(imgs) != stored_photos):
+        if analysis_ready and (not current_memo or current_memo != stored_memo or len(imgs) != stored_photos
+                               or meta0.get("upload_ids") != [f.file_id for f in imgs]):
             analysis_ready = False
             st.session_state[analysis_ready_key] = False
             st.info(
@@ -2796,7 +2711,7 @@ def _render_practice_log_chat_writer(uid: str) -> None:
             task_type = str(ana.get("task_type") or "general")
             equip = ana.get("equipment") or []
             equip_txt = ", ".join(str(x) for x in equip if str(x).strip()) or "—"
-            with st.container(border=True):
+            with st.container(border=True, key="study_card_what_check"):
                 _render_step_head(
                     num=2,
                     title="실습 기록 확인",
@@ -2881,11 +2796,19 @@ def _render_practice_log_chat_writer(uid: str) -> None:
 
         if not analysis_ready:
             st.divider()
-            _render_today_practice_timeline(uid)
+            if not preview:
+                _render_today_practice_timeline(uid)
         return
 
     meta = st.session_state.get(meta_key, {})
     memo_text = meta.get("memo", "")
+    if not memo_text.strip() or memo_text != memo.strip() or meta.get("upload_ids", []) != [f.file_id for f in imgs]:
+        st.session_state[step_key] = 0
+        st.session_state[analysis_ready_key] = False
+        st.session_state.pop(meta_key, None)
+        for k in ("scaffold_draft_a1_", "scaffold_draft_a2_"):
+            st.session_state.pop(k + uid, None)
+        st.rerun()
     analysis = meta.get("analysis") if isinstance(meta.get("analysis"), dict) else None
     draft_a1_key = f"scaffold_draft_a1_{uid}"
     draft_a2_key = f"scaffold_draft_a2_{uid}"
@@ -2917,23 +2840,17 @@ def _render_practice_log_chat_writer(uid: str) -> None:
     # ③ So What
     # ─────────────────────────────────────────────────────────
     if step == 1:
-        with st.container(border=True):
-            _render_step_head(
-                num=3,
-                title="So What",
-                sub="오늘 실습에서 무엇을 확인하고 어떻게 판단했는지 답해 주세요.",
-            )
+        with st.container(border=True, key="study_card_judgment"):
             unit_show = str(meta.get("unit") or "").strip()
             if unit_show:
                 st.caption(f"확인한 능력단위: {format_ncs_unit(unit_show)}")
-            _render_thinking_guide("so")
             _render_scaffold_dialogue(meta, show_now_what=False)
 
             so_ready = bool(meta.get("turn1_ready"))
             so_count = int(meta.get("turn1_support_count") or 0)
             so_ok = bool((meta.get("turn1_sufficiency") or {}).get("is_sufficient"))
             so_status = str(meta.get("turn1_proceed_status") or "")
-            if so_count and not so_ok and so_status != "proceed_with_warning":
+            if so_count and not so_ok and not meta.get("turn1_feedback") and so_status != "proceed_with_warning":
                 st.info(
                     "답변을 조금 더 구체화하면 실습 과정의 판단이 더 잘 드러납니다.",
                     icon=":material/info:",
@@ -2953,8 +2870,8 @@ def _render_practice_log_chat_writer(uid: str) -> None:
             allow_so_input = not so_ready
             if allow_so_input:
                 st.text_area(
-                    "나의 답변",
-                    height=140,
+                    "보완 답변" if so_count else "내 답변",
+                    height=120,
                     placeholder=(
                         "보완 질문에 다시 답변해 보세요."
                         if so_count
@@ -2962,7 +2879,6 @@ def _render_practice_log_chat_writer(uid: str) -> None:
                     ),
                     key=draft_a1_key,
                 )
-                st.caption("작성을 마치면 [답변 확인하기]를 눌러 주세요.")
                 if st.button(
                     "답변 확인하기",
                     key=f"scaffold_check_a1_{uid}",
@@ -3070,20 +2986,14 @@ def _render_practice_log_chat_writer(uid: str) -> None:
     # ④ Now What
     # ─────────────────────────────────────────────────────────
     if step == 2:
-        with st.container(border=True):
-            _render_step_head(
-                num=4,
-                title="Now What",
-                sub="다음 실습에서 어떻게 적용하거나 보완할지 답해 주세요.",
-            )
-            _render_thinking_guide("now")
-            _render_scaffold_dialogue(meta, show_memo=False, show_now_what=True)
+        with st.container(border=True, key="study_card_plan"):
+            _render_scaffold_dialogue(meta, show_now_what=True)
 
             nw_ready = bool(meta.get("turn2_ready"))
             nw_count = int(meta.get("turn2_support_count") or 0)
             nw_ok = bool((meta.get("turn2_sufficiency") or {}).get("is_sufficient"))
             nw_status = str(meta.get("turn2_proceed_status") or "")
-            if nw_count and not nw_ok and nw_status != "proceed_with_warning":
+            if nw_count and not nw_ok and not meta.get("turn2_feedback") and nw_status != "proceed_with_warning":
                 st.info(
                     "다음 실습에서 실제로 어떻게 적용할지 조금 더 구체적으로 작성해보세요.",
                     icon=":material/info:",
@@ -3103,8 +3013,8 @@ def _render_practice_log_chat_writer(uid: str) -> None:
             allow_nw_input = not nw_ready
             if allow_nw_input:
                 st.text_area(
-                    "나의 답변",
-                    height=140,
+                    "보완 답변" if nw_count else "내 답변",
+                    height=120,
                     placeholder=(
                         "보완 질문에 다시 답변해 보세요."
                         if nw_count
@@ -3112,7 +3022,6 @@ def _render_practice_log_chat_writer(uid: str) -> None:
                     ),
                     key=draft_a2_key,
                 )
-                st.caption("작성을 마치면 [답변 확인하기]를 눌러 주세요.")
                 if st.button(
                     "답변 확인하기",
                     key=f"scaffold_check_a2_{uid}",
@@ -3224,14 +3133,14 @@ def _render_practice_log_chat_writer(uid: str) -> None:
             )
 
     if step >= 3:
-        with st.container(border=True):
+        with st.container(border=True, key="study_card_confirm"):
             _render_step_head(
                 num=5,
-                title="최종 확인·저장",
-                sub="성찰 기록을 마지막으로 확인한 뒤 저장해 주세요.",
+                title="성찰 초안 확인" if preview else "최종 확인·저장",
+                sub="체험용 초안은 구글 시트에 저장되지 않습니다." if preview else "성찰 기록을 마지막으로 확인한 뒤 저장해 주세요.",
             )
             st.info(
-                "AI가 학생의 입력과 응답을 바탕으로 정리한 초안입니다.\n"
+                "AI가 정리한 내용을 읽고 자신의 표현에 맞게 수정해 보세요." if preview else "AI가 학생의 입력과 응답을 바탕으로 정리한 초안입니다.\n"
                 "내용을 확인하고 자신의 표현에 맞게 수정한 뒤 저장해주세요.",
                 icon=":material/edit_note:",
             )
@@ -3290,6 +3199,9 @@ def _render_practice_log_chat_writer(uid: str) -> None:
                         st.session_state[step_key] = 2
                         st.rerun()
 
+            if preview:
+                st.info("체험이 끝났어요. 이 초안은 Google Sheets에 저장되지 않습니다.")
+                return
             col_save, col_back = st.columns([2, 1])
             with col_save:
                 save_clicked = st.button(
@@ -3446,7 +3358,8 @@ def _render_practice_log_chat_writer(uid: str) -> None:
                         )
 
     st.divider()
-    _render_today_practice_timeline(uid)
+    if not preview:
+        _render_today_practice_timeline(uid)
 
 
 def _render_scaffolding_chat(uid: str, imgs: list, use_real_ai: bool) -> None:
@@ -3561,69 +3474,139 @@ def _render_scaffolding_chat(uid: str, imgs: list, use_real_ai: bool) -> None:
             st.rerun()
 
 
+def _student_bar(uid, options, label, preview=False):
+    with st.container(key="student_bar"):
+        brand, menu, account = st.columns([1.25, 3.3, .78], vertical_alignment="center")
+        with brand:
+            st.html('<div class="ncsbrand"><i>⌁</i> NCS 직무 포트폴리오</div>')
+        with menu:
+            choices = ["학생 홈", *options[1:], options[0]]
+            if preview:
+                choices = [choices[i] for i in (0, 1, 2, 4)]
+            labels = ["학생 홈","실습 기록","실습 이력","성장 분석","직무 포트폴리오","내 정보"]
+            display = dict(zip(["학생 홈", *options[1:], options[0]], labels))
+            nav = st.radio("학생 메뉴", choices, horizontal=True, format_func=display.get,
+                           key=f"student_nav_{uid}", label_visibility="collapsed")
+        with account:
+            with st.popover(label, width="stretch"):
+                if not preview:
+                    render_password_change_expander(uid, key_prefix=f"student_{uid}")
+                if st.button("체험 초기화" if preview else "로그아웃", key="student_exit"):
+                    st.session_state.clear()
+                    st.rerun()
+    return nav
+
+
+def _coach_path(active):
+    labels = ["실습 입력", "What · 한 일", "So What · 판단", "Now What · 계획", "최종 확인"]
+    items = "".join(f'<span class="{"current" if i == active else "done" if i < active else ""}">{label}</span>'
+                    for i, label in enumerate(labels, 1))
+    st.html(f'<div class="coachpath">{items}</div>')
+
+
+def _practice_fields(uid, initial=""):
+    files = st.file_uploader("실습 사진 (선택)", type=["jpg","jpeg","png"],
+                             accept_multiple_files=True, key=f"evidence_img_{uid}")
+    imgs = _normalize_img_input(files)
+    if imgs:
+        st.image([f.getvalue() for f in imgs], width=126)
+        st.caption(f"사진 {len(imgs)}장 · 얼굴이나 이름이 보이지 않는지 확인해 주세요.")
+    else:
+        st.caption("얼굴과 이름이 나오지 않게 장비나 작업 결과를 찍어 주세요.")
+    memo = st.text_area("오늘 수행한 실습내용", height=134, value=initial,
+                        placeholder="어떤 작업을 했고, 무엇을 확인했나요?\n예) 출력 파형이 보이지 않아 프로브 연결과 시간축 설정을 점검했다.",
+                        key=f"draft_memo_{uid}")
+    _photo_prompt(imgs, memo)
+    return imgs, memo
+
+
+def _entry_heading():
+    st.html('<div class="entrytitle"><small>실습 기록</small><h2>오늘은 어떤 실습을 했나요?</h2>'
+            '사진을 먼저 올리거나 직접 한 일을 적어 보세요. 사진은 생략할 수 있습니다.</div>')
+
+
+def _photo_prompt(images, memo):
+    if images and not memo.strip():
+        st.html('<div class="next-plan"><b>✦　What · 오늘 한 일</b><br>사진 속 작업에서 직접 맡은 일은 무엇인가요? 위 입력란에 한 문장으로 적어 주세요.</div>')
+
+
+def _student_home(uid, options, *, logs=None):
+    if logs is None:
+        logs = list_logs(uid)
+    def navigate(index):
+        st.session_state[f"student_nav_{uid}"] = options[index]
+
+    left, right = st.columns([3, 1], vertical_alignment="center")
+    with left:
+        _render_page_header("전자회로설계 · 학생 홈", "오늘은 어떤 실습을 했나요?",
+                            "실습 사진이나 오늘 한 일부터 시작해 보세요.")
+    with right:
+        st.button("오늘의 실습 기록", type="primary", icon=":material/add:",
+                  width="stretch", on_click=navigate, args=(1,))
+    recent = [(item, reflection_display_sections(str(item.get("bsr") or "")))
+              for item in logs[:3]]
+    if recent:
+        plan = next((body for title, _, body in recent[0][1] if title.startswith("Now What")), "")
+        if plan:
+            st.markdown('<div class="next-plan"><i>✦</i><div><b>지난 실습에서 세운 계획</b><br>'
+                        + html.escape(plan).replace("\n", "<br>") + '</div></div>', unsafe_allow_html=True)
+
+    left, right = st.columns([1.35, 1], gap="medium")
+    with left, st.container(border=True, key="study_card_logs"):
+        st.subheader("최근 실습 기록")
+        if not logs:
+            st.info("첫 일지를 저장하면 이곳에서 다시 볼 수 있어요.")
+        for item, sections in recent:
+            unit = _clean_ncs_unit_name(item.get("ncs_unit") or "") or "실습 기록"
+            with st.expander(f"{log_display_date(item)}　·　{unit}"):
+
+                for title, _, body in sections:
+                    if body:
+                        st.caption(title)
+                        st.text(body)
+        st.button("전체 이력", on_click=navigate, args=(2,), width="stretch")
+    with right, st.container(border=True, key="study_card_chart"):
+        st.subheader("나의 실무 경험")
+        st.caption("NCS 능력단위별 누적 기록")
+        counts = {k:v for k,v in _ncs_experience_counts_from_logs(logs).items() if v}
+        if counts:
+            colors = ["#385efa","#8571f6","#22bcb5","#ffb95f","#ec779b","#6c9adb"]
+            chart = go.Figure(go.Pie(labels=list(counts), values=list(counts.values()), hole=.74,
+                textinfo="none", sort=False, marker_colors=colors,
+                hovertemplate="%{label} · %{value}건<extra></extra>"))
+            chart.update_layout(height=175, margin=dict(l=0,r=0,t=6,b=6),showlegend=False,
+                annotations=[dict(text=f"연계 기록<br><b>{sum(counts.values())}건</b>", showarrow=False,font_size=18)])
+            graph, legend = st.columns([1,1.1], vertical_alignment="center")
+            with graph:
+                st.plotly_chart(chart, config={"displayModeBar":False})
+            for i, (unit, count) in enumerate(counts.items()):
+                legend.markdown(f'<span style="color:{colors[i%len(colors)]}">●</span> {html.escape(unit)}　·　{count}건', unsafe_allow_html=True)
+        else:
+            st.caption("능력단위를 연결하면 경험 분포를 확인할 수 있어요.")
+        st.button("NCS 직무 포트폴리오", on_click=navigate, args=(4,), width="stretch")
+
+
 def show_student(uid: str) -> None:
     NAV_OPTIONS = [
         "내 프로필 관리",
         "실습 일지 작성",
         "실습 이력 관리",
         "AI 성장 진단",
-        "NCS 종합 직무 포트폴리오",
+        "NCS 직무 포트폴리오",
     ]
 
-    # --- 사이드바: 학생 프로필 + 세로형 메뉴 ---
-    with st.sidebar:
-        st.markdown(
-            f"""
-<div style="padding:0.35rem 0 0.1rem 0;">
-  <div style="font-size:0.72rem;color:#64748b;letter-spacing:0.08em;text-transform:uppercase;font-weight:600;">Student Profile</div>
-  <div style="font-size:1.15rem;font-weight:700;color:#0f172a;margin-top:0.15rem;line-height:1.25;">{student_label(uid)}</div>
-  <div style="font-size:0.82rem;color:#475569;margin-top:0.1rem;">직무 역량 관리 대시보드</div>
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-        st.divider()
-        st.markdown(
-            "<div style='font-size:0.72rem;color:#64748b;font-weight:700;"
-            "letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.35rem;'>Menu</div>",
-            unsafe_allow_html=True,
-        )
-        nav = st.radio(
-            "메뉴",
-            options=NAV_OPTIONS,
-            key=f"student_nav_{uid}",
-            label_visibility="collapsed",
-        )
+    nav = _student_bar(uid, NAV_OPTIONS, student_label(uid))
 
-        # ─── 비밀번호 변경 (사이드바 최하단) ───
-        st.divider()
-        render_password_change_expander(uid, key_prefix=f"student_{uid}")
-
-    # --- 메인 영역 헤더 ---
-    # 모든 학생 화면이 자체적으로 _render_page_header(...)를 그리므로 이 공통 헤더는 더 이상 사용하지 않는다.
-    # (혹시 향후 새 메뉴가 추가되었을 때를 대비해 fallback 형태로 남겨 둔다.)
-    _custom_header_navs = {
-        NAV_OPTIONS[0],
-        NAV_OPTIONS[1],
-        NAV_OPTIONS[2],
-        NAV_OPTIONS[3],
-        NAV_OPTIONS[4],
-    }
-    if nav not in _custom_header_navs:
-        st.markdown(
-            f"<div style='display:flex;align-items:baseline;gap:0.6rem;"
-            f"margin:0 0 0.6rem 0;'>"
-            f"<h2 style='margin:0;color:#0f172a;font-weight:800;'>{nav}</h2>"
-            f"<span style='color:#64748b;font-size:0.88rem;'>· {student_label(uid)}</span>"
-            "</div>",
-            unsafe_allow_html=True,
-        )
+    if nav == "학생 홈":
+        _student_home(uid, NAV_OPTIONS)
+        return
 
     if nav == NAV_OPTIONS[0]:
         _show_profile_management(uid)
 
     elif nav == NAV_OPTIONS[1]:
-        _render_practice_log_chat_writer(uid)
+        with st.container(key="coach_wrap"):
+            _render_practice_log_chat_writer(uid)
     elif nav == "__legacy_practice_writer_disabled__":
         # 학생 화면은 항상 실제 AI 분석을 사용한다 (시뮬레이션 토글은 v3에서 제거됨).
         use_real_ai = True
@@ -3832,7 +3815,7 @@ def show_student(uid: str) -> None:
                     )
                     # ── 모바일 친화 갤러리: 한 줄에 2장씩 그리드 배치, 폭 자동 맞춤 ──
                     if len(imgs) == 1:
-                        st.image(imgs[0], width="stretch")
+                        st.image(imgs[0], width=220)
                     else:
                         st.caption(f"업로드된 사진 {len(imgs)}장 — 모두 함께 분석됩니다.")
                         cols_per_row = 2
@@ -4954,7 +4937,7 @@ def _show_profile_management(uid: str) -> None:
         eyebrow="RESUME PROFILE",
         title="이력서 정보 관리",
         desc=(
-            "본 페이지에 입력된 정보는 <strong>NCS 종합 직무 포트폴리오</strong>의 표지 및 이력서 페이지에 자동 반영됩니다. "
+            "본 페이지에 입력된 정보는 <strong>NCS 직무 포트폴리오</strong>의 표지 및 이력서 페이지에 자동 반영됩니다. "
             "사진 → 기본 정보 → 학력 → 경력 → 자격증 → 수상 → 기술 스택 순으로 작성하시기 바랍니다."
         ),
     )
@@ -5363,7 +5346,7 @@ def _show_profile_management(uid: str) -> None:
         }
         save_student_profile(uid, updated)
         st.success(
-            "프로필이 저장되었습니다. [NCS 종합 직무 포트폴리오] 메뉴에서 확인하실 수 있습니다.",
+            "프로필이 저장되었습니다. [NCS 직무 포트폴리오] 메뉴에서 확인하실 수 있습니다.",
             icon=":material/check_circle:",
         )
 
@@ -5644,7 +5627,7 @@ def _build_project_pages_html(selected_logs: list[dict]) -> str:
     if not selected_logs:
         return (
             "<section class='project-page'>"
-            "<h2 class='project-section-title'>Practice Projects</h2>"
+            "<h2 class='project-section-title'>대표 실습 프로젝트</h2>"
             "<p class='resume-empty'>좌측 화면에서 「수록 실습」 항목을 선택하면 "
             "이 페이지부터 프로젝트 보고서 양식으로 자동 구성됩니다.</p>"
             "</section>"
@@ -5654,7 +5637,7 @@ def _build_project_pages_html(selected_logs: list[dict]) -> str:
     pages.append(
         "<section class='project-cover'>"
         "<p class='resume-eyebrow'>PORTFOLIO · PART 02</p>"
-        "<h2 class='project-cover-title'>Practice Projects</h2>"
+        "<h2 class='project-cover-title'>대표 실습 프로젝트</h2>"
         "<p class='project-cover-sub'>NCS 직무 능력단위에 따라 실습 수행 경험과 핵심 판단, 향후 적용 계획을 정리한 프로젝트 보고서 모음입니다.</p>"
         "</section>"
     )
@@ -5797,7 +5780,7 @@ body {
 .project-cover { padding:80px 40px 60px 40px; text-align:center;
   background:linear-gradient(135deg, #f0fdfa 0%, #ecfdf5 100%);
   border-top:1px solid #e2e8f0; page-break-before:always; }
-.project-cover-title { margin:0.4rem 0 0.6rem; font-size:2rem; color:#0f766e;
+.project-cover-title { margin:0.4rem 0 0.6rem; font-size:2rem; color:#203c77;
   letter-spacing:-0.02em; font-weight:800; }
 .project-cover-sub { color:#475569; max-width:520px; margin:0 auto; font-size:0.92rem; }
 
@@ -5814,9 +5797,9 @@ body {
 .project-meta-chip--audio { background:rgba(20,184,166,0.12); color:#0d9488; }
 .project-body { font-size:0.92rem; line-height:1.65; display:grid;
   grid-template-columns:1fr; gap:14px; }
-.project-page--has-photo .project-body { grid-template-columns:minmax(220px, 38%) 1fr; }
+.project-page--has-photo .project-body { grid-template-columns:minmax(220px, 44%) 1fr; }
 .project-photo { margin:0; padding:0; }
-.project-photo img { width:100%; height:auto; max-height:320px; object-fit:cover;
+.project-photo img { width:100%; height:auto; max-height:360px; object-fit:contain; background:#eef3ff;
   border-radius:10px; border:1px solid #e2e8f0;
   box-shadow:0 2px 6px rgba(15, 23, 42, 0.06); display:block; }
 .project-photo figcaption { font-size:0.74rem; color:#94a3b8; margin-top:5px;
@@ -5918,8 +5901,8 @@ def _show_digital_portfolio(uid: str) -> None:
 
     # ─── 페이지 상단: 안내 헤더 ───
     _render_page_header(
-        eyebrow="MY DIGITAL PORTFOLIO",
-        title="NCS 종합 직무 포트폴리오",
+        eyebrow="전자회로설계 · 포트폴리오",
+        title="NCS 직무 포트폴리오",
         desc=(
             "본 포트폴리오는 <strong>1페이지 이력서</strong>(About Me · Tech Stack · 학력 · 경력)와 "
             "<strong>2페이지 이후의 프로젝트 보고서</strong>로 구성됩니다. "
