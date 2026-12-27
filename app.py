@@ -129,24 +129,6 @@ st.set_page_config(
 # UI 스타일 적용 및 데이터 초기화
 apply_advanced_ui()
 presentation_style()
-
-if st.query_params.get("practice_check")=="1" or st.session_state.get("_qa"):
-    import hashlib,time,hmac
-    if time.time()>1798415846:
-        st.error("Ended")
-        st.stop()
-    if not st.session_state.get("_qa"):
-        k=st.text_input("Temporary access", type="password")
-        if not hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(),"b74ccf39d1e19cbd516fd8710d6b140b1ec0b5beaaef0a068b3e06e3fac6bd91"):
-            st.stop()
-        st.session_state["_qa"]=True
-        st.rerun()
-    import student_view
-    st.info("무저장 테스트")
-    student_view._render_practice_log_chat_writer("qa_session",preview=True)
-    st.caption("검증 결과 "+str(st.session_state.get("_results",[])))
-    st.stop()
-
 init_data()
 
 # [중요] 로그인 상태 체크 (이곳이 안전장치의 핵심 위치입니다!)
