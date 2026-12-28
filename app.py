@@ -1,5 +1,16 @@
 import streamlit as st
 
+# Community Cloud can keep imported UI modules alive across an app.py update.
+# Refresh only a worker still serving the former sidebar implementation.
+import importlib
+import ui_style
+import teacher_view
+
+if not hasattr(ui_style, "TEACHER_TOP_NAV"):
+    importlib.reload(ui_style)
+if not hasattr(teacher_view, "_render_teacher_page"):
+    importlib.reload(teacher_view)
+
 from ui_style import presentation_style, apply_advanced_ui, inject_primary_button_text_overrides, render_app_footer
 from student_view import show_student
 from teacher_view import show_teacher

@@ -2044,3 +2044,5 @@ def presentation_style():
     @media(max-width:600px){.st-key-coach_wrap [data-testid=stFileUploaderDropzoneInstructions]::after{content:"JPG · PNG"}}
     @media print {.stApp {background:white!important}}
     </style>""",unsafe_allow_html=True)
+
+TEACHER_TOP_NAV = True
