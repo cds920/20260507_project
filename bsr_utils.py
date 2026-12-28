@@ -1396,7 +1396,7 @@ def _explained_comparison(answer):
     return (bool(re.search(r"회로도|도면|데이터시트|설계값|기준값", a))
             and bool(re.search(r"핀위치|핀번호|전원핀|전원선|신호선|배선|연결상태|단자", a))
             and bool(re.search(r"(대조|비교)(했|하였|해보|해서|해봤|한뒤|하여)", a))
-            and not re.search(r"안[가-힣]{0,1}(대조|비교)|못(대조|비교)|않았|못했|모르|몰라|않고|않아|못하고", a))
+            and not re.search(r"(안|못)(대조|비교)|(대조|비교)(하지않|하지못|못|안했|했는지모르)", a))
 
 
 def evaluate_so_what_answer(
@@ -1421,8 +1421,12 @@ def evaluate_so_what_answer(
         re.search(r"배선|연결|신호선|전원선", answer) and re.search(r"확인|점검|살펴|봤", answer)
     )
     if brief_wiring:
+        memo = str((analysis or {}).get("raw_input") or "")
+        detail = "회로도와 실제 배선을 비교할 때 어느 부분을 살펴봤나요?"
+        if "전원선" in memo and "신호선" in memo:
+            detail = "전원선과 신호선 중 하나를 골라, 회로도의 어느 부분과 비교했는지 알려 줄래요?"
         fallback = dict(feedback="배선을 확인했군요. 무엇을 기준으로 연결이 맞는지 판단했는지도 알려 주세요.",
-            followup_question="회로도와 실제 배선을 비교할 때 어느 부분을 살펴봤나요?",
+            followup_question=detail,
             example_hint="확인한 선이나 핀의 위치를 떠올려 보세요.")
     allowed = _allowed_reflection_blob(answer, question, analysis)
     ana = analysis if isinstance(analysis, dict) else {}
@@ -1485,7 +1489,7 @@ JSON만 출력:
         followup = result.get("followup_question") or ""
         if not feedback or len(feedback) > 85 or re.search(r"학생 답변|고 했네요|부족합니다|누락", feedback):
             result["feedback"] = fallback["feedback"]
-        if not followup or len(followup) > 58 or followup == question or not re.search(r"핀|회로도|전원|신호|배선|연결", followup):
+        if not followup or len(followup) > 58 or followup == question or not re.search(r"핀|단자|전원|신호|어느 부분|어떤 선|어느 선", followup):
             result["followup_question"] = fallback["followup_question"]
     target = _measurement_photo_focus(ana)
     if target and target in (question or "") and not ok and len((answer or "").strip()) < 20 and not any(x in (answer or "") for x in ana.get("equipment", []) if x):
@@ -3053,6 +3057,8 @@ def generate_now_what_question(
         str(turn1_question or "")[:180],
         a1[:300],
     )
+    if _wiring_focus(ana, turn1_question) and "전원" in a1 and "신호" in a1:
+        return "다음 실습에서는 전원선과 신호선을 어떤 순서로 점검할 건가요?"
     fb = fallback_now_what_question(ana, a1)
     key = resolve_google_api_key(api_key)
     if not key:
@@ -3073,7 +3079,7 @@ def generate_now_what_question(
             },
             ensure_ascii=False,
         )
-        prompt = f"""공업고 전자과 실습 교사다. Now What? 질문 1개만 출력한다.
+        prompt = f"""공업고 전자과 실습 교사다. Now What? 질문 1개만 출력한다. 쉬운 해요체로 50자 안에서 다음에 할 행동 하나만 묻고 실습 내용을 길게 나열하지 마라.
 반드시 아래 다섯 가지를 함께 보고 질문한다. 하나만 보고 만들지 마라.
 - 최초 학생 실습내용(What): what_raw_input
 - 실습 사진 분석 결과: image_analysis, photo_relevance, equipment

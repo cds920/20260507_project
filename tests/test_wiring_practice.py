@@ -31,7 +31,7 @@ class WiringPractice(unittest.TestCase):
         self.assertIn("회로도", ev["followup_question"])
 
     def test_criterion(self):
-        ev = self.evaluate("회로도와 IC의 전원 핀 위치를 먼저 대조했어요.")
+        ev = self.evaluate("표시기가 켜지지 않아 회로도와 IC의 전원 핀 위치를 먼저 대조했어요.")
         self.assertTrue(ev["is_sufficient"])
         self.assertFalse(ev["followup_question"])
 
