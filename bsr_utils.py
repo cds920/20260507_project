@@ -1181,7 +1181,7 @@ def _so_what_fallback_support(answer: str, analysis: dict[str, Any] | None, ques
     allowed = _allowed_reflection_blob(answer, question, analysis)
     phrase = _student_quoted_phrase(answer)
     if "전압" in (answer or "") or "전압" in allowed:
-        quoted = f"‘{phrase}’고 했네요. " if phrase else ""
+        quoted = f"‘{phrase}’ 부분을 조금 더 살펴볼까요? " if phrase else ""
         return {
             "feedback": (
                 f"{quoted}어느 지점의 전압을 확인했고 어떤 값을 기준으로 판단했는지 "
@@ -1190,13 +1190,13 @@ def _so_what_fallback_support(answer: str, analysis: dict[str, Any] | None, ques
             "example_hint": "전원부가 약 ○○인지 확인한 뒤 다음 신호를 확인했는지 생각해보세요.",
             "followup_question": "어느 지점의 전압을 확인했고, 무엇을 기준으로 정상 여부를 판단했나요?",
         }
-    if "부터" in (answer or "") or (
+    if ("부터" in (answer or "") and "배치" in allowed) or (
         "배치" in (answer or "") and re.search(r"기준", question or "")
     ):
         quoted = phrase or (answer or "").strip()[:20]
         return {
             "feedback": (
-                f"‘{quoted}’ 배치했다고 했네요. "
+                f"‘{quoted}’ 부분에서 순서를 정한 기준이 궁금해요. "
                 "전원선을 먼저 배치한 이유나 그 다음 부품을 정할 때 "
                 "어떤 기준을 사용했는지 조금 더 설명해보세요."
             ),
@@ -1212,7 +1212,7 @@ def _so_what_fallback_support(answer: str, analysis: dict[str, Any] | None, ques
     if phrase and ("네이밍" in phrase or "이름" in (answer or "") or "정리" in (answer or "")):
         return {
             "feedback": (
-                f"‘{phrase}’고 했네요. "
+                f"‘{phrase}’ 부분을 조금 더 살펴볼까요? "
                 "그렇다면 재료를 나눌 때 이름이나 표시 중 "
                 "어떤 정보를 보고 같은 종류라고 판단했는지 조금만 더 떠올려보세요."
             ),
@@ -1222,7 +1222,7 @@ def _so_what_fallback_support(answer: str, analysis: dict[str, Any] | None, ques
             ),
             "followup_question": "재료의 어떤 표시를 보고 같은 종류라고 판단해 정리했나요?",
         }
-    quoted = f"‘{phrase}’고 했네요. " if phrase else ""
+    quoted = f"‘{phrase}’ 부분을 조금 더 살펴볼까요? " if phrase else ""
     return {
         "feedback": (
             f"{quoted}그때 어떤 기준이나 정보를 보고 그렇게 판단했는지 "
@@ -1266,7 +1266,7 @@ def _now_what_fallback_support(answer: str = "", turn1_answer: str = "") -> dict
                 "필요할 때 더 쉽게 찾을 수 있을까요?"
             ),
         }
-    quoted = f"‘{phrase}’고 했네요. " if phrase else ""
+    quoted = f"‘{phrase}’ 부분을 조금 더 살펴볼까요? " if phrase else ""
     return {
         "feedback": (
             f"{quoted}다음에 실제로 어떤 순서로 할 것인지 "
@@ -1383,6 +1383,20 @@ def _ground_turn_eval_fields(result: dict[str, Any], allowed_blob: str, fallback
     return out
 
 
+def _wiring_focus(analysis, question=""):
+    text = str((analysis or {}).get("raw_input") or "") + " " + question
+    return "회로도" in text and bool(re.search(r"배선|전원선|신호선|핀 위치", text))
+
+
+def _explained_comparison(answer):
+    # Require an actual reference, a specific object and a completed comparison.
+    a = re.sub(r"\s+", "", answer)
+    return (bool(re.search(r"회로도|도면|데이터시트|설계값|기준값", a))
+            and bool(re.search(r"핀위치|핀번호|전원핀|전원선|신호선|배선|연결상태|단자", a))
+            and bool(re.search(r"(대조|비교)(했|하였|해보|해서|해봤|한뒤|하여)", a))
+            and not re.search(r"안[가-힣]{0,1}(대조|비교)|못(대조|비교)|않았|못했|모르|몰라|않고|않아|못하고", a))
+
+
 def evaluate_so_what_answer(
     answer: str,
     analysis: dict[str, Any] | None = None,
@@ -1395,8 +1409,19 @@ def evaluate_so_what_answer(
 
     '좋은 답인가?'가 아니라 명시 기준만 본다. 완성 답안은 생성하지 않는다.
     """
+    wiring = _wiring_focus(analysis, question)
+    if wiring and _explained_comparison(answer) and not re.search(r"왜|이유|먼저", question):
+        return _turn_eval_payload(is_sufficient=True, reason="비교 대상과 확인 방법을 설명했어요.",
+            feedback="", example_hint="", followup_question="", source="rule")
     ok, reason, confidence = _rule_so_what_answer_check(answer, question)
     fallback = _so_what_fallback_support(answer, analysis, question)
+    brief_wiring = wiring and not ok and len(answer.strip()) < 35 and bool(
+        re.search(r"배선|연결|신호선|전원선", answer) and re.search(r"확인|점검|살펴|봤", answer)
+    )
+    if brief_wiring:
+        fallback = dict(feedback="배선을 확인했군요. 무엇을 기준으로 연결이 맞는지 판단했는지도 알려 주세요.",
+            followup_question="회로도와 실제 배선을 비교할 때 어느 부분을 살펴봤나요?",
+            example_hint="확인한 선이나 핀의 위치를 떠올려 보세요.")
     allowed = _allowed_reflection_blob(answer, question, analysis)
     ana = analysis if isinstance(analysis, dict) else {}
     base = _turn_eval_payload(
@@ -1426,7 +1451,7 @@ def evaluate_so_what_answer(
 규칙:
 - 완성 답안을 대신 쓰지 마라.
 - 학생 입력에 없는 장비, 수치, 고장 원인을 만들지 마라. 모르는 값은 ○○로 두어라.
-- 불충분하면 학생 답변의 실제 표현을 따옴표로 인용한 뒤, 그 답에서 부족한 요소만 짚어라.
+- 불충분하면 학생이 한 행동을 자연스러운 해요체로 짧게 인정하고 빠진 요소 하나만 짚어라. 답변을 직접 인용하거나 학생 답변이라는 표현을 쓰지 마라.
 - feedback은 '좀 더 구체적으로 써주세요' 같은 일반 문구만 반복하지 마라.
 - example_hint는 부분 사고 가이드이고 모범답안이 아니다.
 - followup_question은 학생 표현을 반영한 한 문장 재질문.
@@ -1453,6 +1478,13 @@ JSON만 출력:
             llm["reason"] = reason
     llm["source"] = "rule+gemini"
     result = _ground_turn_eval_fields(llm, allowed, fallback)
+    if brief_wiring:
+        feedback = result.get("feedback") or ""
+        followup = result.get("followup_question") or ""
+        if not feedback or len(feedback) > 85 or re.search(r"학생 답변|고 했네요|부족합니다|누락", feedback):
+            result["feedback"] = fallback["feedback"]
+        if not followup or len(followup) > 58 or followup == question or not re.search(r"핀|회로도|전원|신호|배선|연결", followup):
+            result["followup_question"] = fallback["followup_question"]
     target = _measurement_photo_focus(ana)
     if target and target in (question or "") and not ok and len((answer or "").strip()) < 20 and not any(x in (answer or "") for x in ana.get("equipment", []) if x):
         result["feedback"] = f"{target}에서 무엇을 확인했는지와 그 결과를 판단한 기준을 조금 더 적어 주세요."
@@ -2924,7 +2956,8 @@ def _measurement_photo_focus(analysis):
 
 def generate_so_what_question(analysis: dict[str, Any], *, api_key: str | None = None) -> str:
     """Turn 1: So What? — 판단·기준·방법을 하나만 묻는다."""
-    fb = fallback_so_what_question(analysis)
+    wiring = _wiring_focus(analysis) and not analysis.get("problem_occurred")
+    fb = "배선이 회로도와 일치하는지 어떻게 확인했나요?" if wiring else fallback_so_what_question(analysis)
     key = resolve_google_api_key(api_key)
     if not key:
         return fb
@@ -2960,6 +2993,7 @@ So What? 질문은 이론 시험이 아니라, 학생이 실제로 한 행동·�
 금지 표현: 어떻게 판단할 수 있나요, 일반적으로 어떤 방법이 있나요, 무엇이 중요하다고 생각하나요, 무엇을 배웠나요, 어떻게 느꼈나요.
 task_type이 troubleshooting이면 측정값(어떤 값)을 묻지 마라. 점검 순서·먼저 확인한 부분·그 이유를 물어라. 오실로스코프를 썼어도 핵심은 원인 진단이다.
 image_analysis가 있으면 사진에서 가장 뚜렷한 첫 장비 하나만 질문에 명시하고 그 장비와 관련된 확인 기준을 물어라. 메모와 충돌하면 메모를 우선하고 사진만으로 작업이나 수치를 단정하지 마라.
+학생에게 직접 말하듯 짧은 해요체 한 문장으로 질문해라. 메모를 길게 되풀이하거나 여러 질문을 한꺼번에 하지 마라.\n{"회로도와 배선을 어떻게 비교했는지만 물어라. 예시: 배선이 회로도와 일치하는지 어떻게 확인했나요?" if wiring else ""}
 이번 작업 유형 힌트: {focus_hint}
 질문 초점(이 중에서 하나만): {', '.join(focus.get('foci') or [])}
 JSON에 없는 장비·고장·작업을 가정하지 마라. problem_occurred가 false이면 고장·오류 원인을 묻지 마라.
@@ -2984,6 +3018,9 @@ JSON에 없는 장비·고장·작업을 가정하지 마라. problem_occurred�
         target = _measurement_photo_focus(analysis)
         if target and (target not in line or any(x != target and x in line for x in analysis.get("equipment", []) if x)):
             return f"사진에 나온 {target}에서 어떤 값을 확인했고, 그 값이 적절하다고 판단한 기준은 무엇인가요?"
+        if wiring and (len(line) > 52 or not re.search(r"배선|전원선|핀|신호선|연결", line)
+                       or re.search(r"확인한 어떤|어떤 기준을 적용|이유|먼저|왜|하고,|하며,", line)):
+            return fb
         if _so_what_question_ok(line, analysis):
             return line
     except Exception:

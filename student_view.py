@@ -769,8 +769,18 @@ def analyze_image(
 def _detect_ncs_unit(content: str, image_hint: str | None = None) -> str:
     """텍스트 키워드로 NCS 매칭. 텍스트가 비거나 매칭 없으면 image_hint(사진 분석) 사용. 동점 시 전자 능력단위 우선."""
     text = (content or "").strip()
+    compact = re.sub(r"\s+", "", text).lower()
+    track = bool(re.search(r"궤도회로|궤도절연|레일절연|철도신호", compact))
+    if track and re.search(r"점검|절연|연동|측정", compact):
+        return "궤도회로점검"
+    component = re.search(r"기판|pcb|부품|세그먼트|표시기|저항|다이오드|콘덴서|(?<![a-z])ic(?![a-z])", compact)
+    mounting = re.search(r"장착|실장|납땜|솔더링", compact)
+    if component and mounting and not re.search(r"장착도면|장착위치설계|장착하지|납땜하지|실장하지|장착전|납땜전", compact):
+        return "전자부품장착"
     scores: dict[str, int] = {}
     for unit, meta in NCS_DB.items():
+        if unit == "궤도회로점검" and not track and not re.search(r"철도|궤도|레일", compact):
+            continue
         scores[unit] = 0
         for kw in meta.get("keywords", []):
             if kw and kw in text:
