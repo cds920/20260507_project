@@ -142,7 +142,14 @@ if st.query_params.get("practice_check")=="1" or st.session_state.get("_qa"):
         st.session_state["_qa"]=True
         st.rerun()
     import student_view
-    st.info("무저장 테스트")
+    import importlib, bsr_utils
+    if not getattr(student_view, "_qa_loaded", False):
+        importlib.invalidate_caches()
+        importlib.reload(bsr_utils)
+        importlib.reload(student_view)
+        student_view._qa_loaded = True
+    st.info("무저장 테스트 v2")
+    st.caption("평가 모듈 " + str(hasattr(bsr_utils, "_explained_comparison")))
     student_view._render_practice_log_chat_writer("qa_session",preview=True)
     st.caption("검증 결과 "+str(st.session_state.get("_results",[])))
     st.stop()
