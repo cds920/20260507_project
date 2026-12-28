@@ -595,7 +595,6 @@ def _gemini_vision_generate(genai, pil_imgs, prompt: str) -> tuple[str, str]:
                         GEMINI_PRIMARY_MODEL,
                         model_name,
                     )
-                if st.session_state.get("_qa"): st.session_state.setdefault("_results",[]).append("vision "+model_name)
                 return text, model_name
             fr = ""
             try:
@@ -2919,7 +2918,6 @@ def _render_practice_log_chat_writer(uid: str, *, preview: bool = False) -> None
                                 icon=":material/warning:",
                             )
                         else:
-                            if preview: st.session_state.setdefault("_results",[]).append(str(so_eval.get("source")))
                             meta = _apply_turn_answer(
                                 meta, turn=1, answer=ans1, evaluation=so_eval
                             )
@@ -3064,7 +3062,6 @@ def _render_practice_log_chat_writer(uid: str, *, preview: bool = False) -> None
                                 icon=":material/warning:",
                             )
                         else:
-                            if preview: st.session_state.setdefault("_results",[]).append(str(nw_eval.get("source")))
                             meta = _apply_turn_answer(
                                 meta, turn=2, answer=ans2, evaluation=nw_eval
                             )
