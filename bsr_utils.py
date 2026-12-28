@@ -570,6 +570,8 @@ def _heuristic_task_type(memo: str, problem_occurred: bool) -> str:
         return "troubleshooting"
     if _first_matching_keyword(t, _EMBED_KW):
         return "embedded_programming"
+    if re.search(r"(장착|실장|납땜|조립)(?:을?\s*하|했|한|해|작업)", t) and not re.search(r"설계|레이아웃|라우팅",t):
+        return "assembly"
     if _first_matching_keyword(t, _DESIGN_KW):
         return "design"
     if _first_matching_keyword(t, _MEASURE_KW):

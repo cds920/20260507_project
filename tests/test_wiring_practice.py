@@ -7,10 +7,13 @@ with patch.dict(sys.modules):
     if "streamlit" in sys.modules and not hasattr(sys.modules["streamlit"], "dialog"):
         sys.modules.pop("streamlit")
     from student_view import _detect_ncs_unit
-from bsr_utils import evaluate_so_what_answer
+from bsr_utils import evaluate_so_what_answer, _heuristic_task_type
 
 class WiringPractice(unittest.TestCase):
     memo = "만능기판에 7세그먼트 표시기와 카운터 IC를 장착하고 회로도와 비교하면서 전원선과 신호선 배선을 점검했다."
+
+    def test_type(self):
+        self.assertEqual(_heuristic_task_type(self.memo, False), "assembly")
 
     def test_mount(self):
         self.assertEqual(_detect_ncs_unit(self.memo), "전자부품장착")
