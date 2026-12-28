@@ -1999,6 +1999,38 @@ def presentation_style():
 .st-key-coach_wrap textarea{background:white!important;font-size:16px!important}
 .st-key-coach_wrap .coach{margin-bottom:10px}
 .st-key-coach_wrap .coach.ask{margin:10px 0}
+.stApp:has(.st-key-teacher_nav) .ncsbrand {white-space:nowrap;font-size:17px}
+.stApp .st-key-teacher_nav [role=radiogroup] label {padding:9px 10px!important;white-space:nowrap}
+.teacher-heading {display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 10px}
+.stApp .teacher-heading h2 {font-size:clamp(24px,2.4vw,32px)!important;line-height:1.3!important;letter-spacing:-.045em;padding:0!important;margin:0!important;color:#142640!important}
+.teacher-heading span {font-size:14px;color:#506483;font-weight:600}
+.st-key-teacher_workspace [data-testid=stTabs] [role=tablist] {gap:18px;overflow-x:auto}
+.st-key-teacher_workspace [role=tab][aria-selected=true] p {color:#3458ed!important;font-weight:700}
+.st-key-teacher_workspace [data-testid=stVerticalBlockBorderWrapper]:has(>div>.st-key-teacher_summary),
+.st-key-teacher_workspace .st-key-teacher_summary {background:#fff;border-radius:20px!important}
+.st-key-teacher_summary {border:1px solid #e5ebf6!important;padding:22px!important}
+.st-key-teacher_summary [data-testid=stMetric] {border:1px solid #e5ebf6!important;border-radius:16px!important;background:#f7f9ff!important;box-shadow:none!important;padding:16px!important}
+.st-key-teacher_summary [data-testid=stMetricValue] {font-size:clamp(22px,2.2vw,31px)!important;color:#3452d4!important}
+.st-key-teacher_workspace [data-baseweb=tab-highlight] {background-color:#3458ed!important}
+.st-key-teacher_summary button[aria-pressed=true],.st-key-teacher_summary button[kind=segmented_controlActive] {color:#2546ca!important;background:#eef2ff!important;border-color:#94a9fa!important}
+.st-key-teacher_summary button[aria-pressed=true] p,.st-key-teacher_summary button[kind=segmented_controlActive] p {color:#2546ca!important}
+@media(max-width:1120px){
+.stApp .st-key-student_bar:has(.st-key-teacher_nav) [data-testid=stHorizontalBlock]{display:grid!important;grid-template-columns:1fr 86px!important;gap:10px!important;align-items:center}
+.stApp .st-key-student_bar:has(.st-key-teacher_nav) [data-testid=stColumn]{min-width:0!important;width:100%!important}
+.stApp .st-key-student_bar [data-testid=stColumn]:has(.st-key-teacher_nav){grid-column:1/-1;grid-row:2}
+.st-key-teacher_summary {padding:12px!important}
+}
+@media(max-width:740px){
+.st-key-teacher_summary [data-testid=stHorizontalBlock]:has([data-testid=stMetric]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+.st-key-teacher_summary [data-testid=stColumn]:has([data-testid=stMetric]){min-width:0!important;width:100%!important}
+.st-key-teacher_summary [data-testid=stMetric]{padding:10px!important}
+.stApp .st-key-student_bar:has(.st-key-teacher_nav){padding:10px!important}
+.stApp .st-key-teacher_nav [role=radiogroup]{display:grid!important;grid-template-columns:repeat(4,1fr);width:100%;gap:2px!important}
+.stApp .st-key-teacher_nav [role=radiogroup] label {padding:8px 1px!important;justify-content:center}
+.stApp .st-key-teacher_nav [role=radiogroup] label p {font-size:12px!important}
+.stApp:has(.st-key-teacher_nav) .ncsbrand{font-size:15px}
+.st-key-teacher_workspace [role=tab] p {white-space:nowrap;font-size:13px!important}
+}
 .stApp:has(.st-key-student_bar) h3{font-size:1.32rem!important}
 .stApp:has(.st-key-student_bar) [data-testid="stPlotlyChart"]{border:none!important;box-shadow:none!important}
     .st-key-coach_wrap [data-testid=stFileUploaderDropzone] {background:linear-gradient(110deg,#f4f8ff,#f8f6ff)!important;border:1.5px dashed #adbff5!important;border-radius:18px!important;padding:22px!important;color:#405cb7}

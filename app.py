@@ -145,12 +145,5 @@ if uid == TEACHER_UID:
 else:
     show_student(uid)
 
-# 사이드바 하단 로그아웃
-if uid == TEACHER_UID:
-    st.sidebar.divider()
-    if st.sidebar.button("로그아웃", use_container_width=True):
-        st.session_state.clear()
-        st.rerun()
-
 render_app_footer()
 inject_primary_button_text_overrides()

@@ -712,23 +712,32 @@ def _render_tab_overview(students: list[dict], overview: dict) -> None:
     total_logs: int = overview["total_logs"]
     linked_ncs_count: int = int(overview.get("linked_ncs_count") or 0)
 
-    with st.container(border=True):
-        day = st.date_input("실습 기준일", value=seoul_today(), key="overview_day") or seoul_today()
+    with st.container(border=True, key="teacher_summary"):
+        heading, date = st.columns([2, 1], vertical_alignment="center")
+        with heading:
+            st.subheader("실습 기록 현황")
+        with date:
+            day = st.date_input("실습 기준일", value=seoul_today(), key="overview_day") or seoul_today()
         submitted = {s["uid"] for s in students if any(
             str(r.get("date") or "")[:10] == day.isoformat() for r in overview["logs_by_uid"][s["uid"]])}
         today_submitters = len(submitted)
         m1, m2, m3, m4 = st.columns(4)
         m4.metric("해당일 기록 없음", f"{len(students)-today_submitters}명")
-        status = st.segmented_control("학생별 기록 확인", ["전체", "기록 있음", "기록 없음"],
+        filters, search = st.columns([2, 1], vertical_alignment="bottom")
+        with search:
+            query = st.text_input("학생 검색", placeholder="학생 이름 검색", key="teacher_day_search").strip().casefold()
+        with filters:
+            status = st.segmented_control("학생별 기록 확인", ["전체", "기록 있음", "기록 없음"],
                                       default="전체", key="day_filter") or "전체"
         rows = []
         for student in students:
             uid = student["uid"]
             state = "기록 있음" if uid in submitted else "기록 없음"
-            if status in ("전체", state):
-                rows.append({"학생":student_label(uid), "실습일 기준":state})
+            name = student_label(uid)
+            if status in ("전체", state) and query in name.casefold():
+                rows.append({"학생": name, "실습일 기준": state})
         if rows:
-            st.dataframe(rows, hide_index=True, width="stretch", height=210)
+            st.dataframe(rows, hide_index=True, width="stretch", height=min(395, 39 + len(rows) * 35))
         else:
             st.caption("선택한 조건에 해당하는 학생이 없습니다.")
         with m1:
@@ -2789,48 +2798,31 @@ def show_teacher() -> None:
         "계정 관리",
     ]
 
-    # ─── 좌측 사이드바 ───
-    with st.sidebar:
-        st.markdown(
-            f"""
-<div style="padding:0.35rem 0 0.1rem 0;">
-  <div style="font-size:0.72rem;color:{P['text_secondary']};letter-spacing:0.08em;
-    text-transform:uppercase;font-weight:600;">교사</div>
-  <div style="font-size:1.15rem;font-weight:700;color:{P['text']};
-    margin-top:0.15rem;line-height:1.25;">통합 관리 시스템</div>
-  <div style="font-size:0.82rem;color:{P['text_secondary']};margin-top:0.1rem;">
-    등록 학생 {len(students)}명</div>
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-        st.divider()
-        st.markdown(
-            f"<div style='font-size:0.72rem;color:{P['text_secondary']};font-weight:700;"
-            "letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.35rem;'>Menu</div>",
-            unsafe_allow_html=True,
-        )
-        nav = st.radio(
-            "메뉴",
-            options=NAV_OPTIONS,
-            key="teacher_nav",
-            label_visibility="collapsed",
-        )
+    # 학생 화면과 같은 내비게이션 스타일을 쓰되 라우팅 값은 기존 이름을 유지한다.
+    short = dict(zip(NAV_OPTIONS, [
+        "학급 홈", "일지 점검", "학생 기록", "포트폴리오", "세특 작성", "종합의견", "계정 관리",
+    ]))
+    with st.container(key="student_bar"):
+        brand, menu, account = st.columns([1.35, 4.5, .65], vertical_alignment="center")
+        with brand:
+            st.html('<div class="ncsbrand"><i>⌁</i> NCS 직무 포트폴리오</div>')
+        with menu:
+            nav = st.radio("교사 메뉴", NAV_OPTIONS, horizontal=True, format_func=short.get,
+                           key="teacher_nav", label_visibility="collapsed")
+        with account:
+            with st.popover("교사", width="stretch"):
+                st.caption(f"등록 학생 {len(students)}명")
+                render_password_change_expander(TEACHER_UID, key_prefix="teacher")
+                if st.button("로그아웃", key="teacher_exit", width="stretch"):
+                    st.session_state.clear()
+                    st.rerun()
 
-        # ─── 비밀번호 변경 (사이드바 최하단) ───
-        st.divider()
-        render_password_change_expander(TEACHER_UID, key_prefix="teacher")
+    st.html(f'<div class="teacher-heading"><h2>{nav}</h2><span>등록 학생 {len(students)}명</span></div>')
+    with st.container(key="teacher_workspace"):
+        _render_teacher_page(students, nav, NAV_OPTIONS)
 
-    # ─── 메인 헤더 ───
-    st.markdown(
-        f"<div style='display:flex;align-items:baseline;gap:0.6rem;"
-        f"margin:0 0 0.6rem 0;'>"
-        f"<h2 style='margin:0;color:{P['text']};font-weight:800;'>{nav}</h2>"
-        f"<span style='color:{P['text_secondary']};font-size:0.88rem;'>"
-        f"· 통합 관리 시스템</span></div>",
-        unsafe_allow_html=True,
-    )
 
+def _render_teacher_page(students, nav, NAV_OPTIONS):
     # ─── 메인 본문 라우팅 ───
     if nav in NAV_OPTIONS[:2]:
         overview = _collect_class_overview(students)
